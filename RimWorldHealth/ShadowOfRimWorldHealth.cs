@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using RWCustom;
+using Fisobs.Core;
 
 namespace ShadowOfRimWorldHealth;
 
@@ -105,7 +106,7 @@ public class RimWorldHealth : BaseUnityPlugin
 
         public List<RimOperation> operationsList = new();
 
-        public int allowedMedicine = 0; //0 is no Medicine, 1 is Herbal Medicine, 2 is Medicine and 3 is Glitterworld Medicine
+        public int allowedMedicine = -1; //-1 is no Medicine, 0 is Herbal Medicine, 1 is Industrial Medicine and 2 is Glitterworld Medicine
         public List<int> storedMedicine = new(); //When medicine is picked up it will be stored in this list so the player doesn't have to carry it all in hands.
         #endregion
 
@@ -213,6 +214,8 @@ public class RimWorldHealth : BaseUnityPlugin
         try
         {
             Logger = base.Logger;
+
+            Content.Register(new IContent[1] { new RimMedicineFisob() });
 
             On.Player.Update += PlayerUpdate;
 

@@ -1078,7 +1078,7 @@ public class HealthTab : HudPart
                     //"Install liver",
                     //"Install prosthetic heart",
 
-                    int[] medicalRequirments = [0, 1, 1];
+                    int[] medicalRequirments = [0, 1, 0];
 
                     if (operationName == "Euthanize by Cut" || operationName == "Anesthetize")
                     {
@@ -1190,16 +1190,16 @@ public class HealthTab : HudPart
 
                                 break;
                             case "Install archotech eye":
-                                medicalRequirments = [5, 2, 1];
+                                medicalRequirments = [5, 2, 0];
                                 break;
                             case "Install archotech arm":
-                                medicalRequirments = [5, 2, 1];
+                                medicalRequirments = [5, 2, 0];
                                 break;
                             case "Install archotech leg":
-                                medicalRequirments = [5, 2, 1];
+                                medicalRequirments = [5, 2, 0];
                                 break;
                             case "Install bionic arm":
-                                medicalRequirments = [5, 2, 1];
+                                medicalRequirments = [5, 2, 0];
                                 break;
                             case "Install peg leg":
                                 switch (operationSubName)
@@ -1230,7 +1230,7 @@ public class HealthTab : HudPart
 
                                 replacement = () => new RimPegLeg(inspectedCreatureState, operatedPart);
 
-                                medicalRequirments = [3, 2, 1];
+                                medicalRequirments = [3, 2, 0];
                                 requiredObject = typeof(Spear);
                                 break;
                             case "Install wooden hand":
@@ -1262,7 +1262,7 @@ public class HealthTab : HudPart
 
                                 replacement = () => new RimWoodenHand(inspectedCreatureState, operatedPart);
 
-                                medicalRequirments = [3, 2, 1];
+                                medicalRequirments = [3, 2, 0];
                                 break;
                             case "Install wooden foot":
                                 switch (operationSubName)
@@ -1309,7 +1309,7 @@ public class HealthTab : HudPart
 
                                 replacement = () => new RimWoodenFoot(inspectedCreatureState, operatedPart, nameOverride);
 
-                                medicalRequirments = [3, 2, 1];
+                                medicalRequirments = [3, 2, 0];
                                 break;
                             case "Install denture (jaw)":
                                 foreach (RimBodyPart part in inspectedState.bodyParts)
@@ -1324,7 +1324,7 @@ public class HealthTab : HudPart
 
                                 replacement = () => new RimDenture(inspectedCreatureState, operatedPart);
 
-                                medicalRequirments = [3, 2, 1];
+                                medicalRequirments = [3, 2, 0];
                                 break;
                         }
 
@@ -1348,9 +1348,9 @@ public class HealthTab : HudPart
                 {
                     inspectedState.allowedMedicine++;
 
-                    if (inspectedState.allowedMedicine > 3)
+                    if (inspectedState.allowedMedicine > 2)
                     {
-                        inspectedState.allowedMedicine = 0;
+                        inspectedState.allowedMedicine = -1;
                     }
                 }
                 if ((selectedHorizontal != 0 || selectedVertical == 0) && selectedHorizontal != 2) //use this to select Overview tabs and select operation stuff, otherwise regular tending code will trigger.
@@ -1657,6 +1657,112 @@ public class HealthTab : HudPart
         }
         void startOperating(RimOperation operation)
         {
+            if (inspectedCreatureState.creature == null || inspectedCreatureState.creature.realizedCreature == null || inspectedCreatureState.creature.realizedCreature.room == null)
+            {
+                return;
+            }
+
+            if (operation.medicineQuality == -1)
+            {
+                goto startOperating;
+            }
+
+            if (inspectedState.allowedMedicine == -1 || inspectedState.allowedMedicine < operation.medicineQuality)
+            {
+                return;
+            }
+
+            List<RimMedicine>[] medicineArray = [new(), new(), new()];
+            int[] storedMedicineArray = [0, 0, 0];
+            int[] playerStoredMedicineArray = [0, 0, 0];
+            bool[] boolArray = [false, false, false];
+
+            int intendedMedicine = 2;
+
+            for (int m = 0; m < inspectedCreatureState.creature.realizedCreature.room.physicalObjects.Length; m++)
+            {
+                for (int n = 0; n < inspectedCreatureState.creature.realizedCreature.room.physicalObjects[m].Count; n++)
+                {
+                    PhysicalObject physicalObject = inspectedCreatureState.creature.realizedCreature.room.physicalObjects[m][n];
+
+                    if (physicalObject is RimMedicine medicine && isMedicineValid(medicine.Abstr.quality) && (physicalObject.abstractPhysicalObject.rippleLayer == inspectedCreatureState.creature.rippleLayer || physicalObject.abstractPhysicalObject.rippleBothSides || inspectedCreatureState.creature.rippleBothSides) && Custom.Dist(physicalObject.firstChunk.pos, inspectedCreatureState.creature.realizedCreature.firstChunk.pos) < 50f)
+                    {
+                        int quality = medicine.Abstr.quality;
+
+                        medicineArray[quality].Add(medicine);
+
+                        if (medicineArray[quality].Count >= operation.medicineAmount)
+                        {
+                            boolArray[quality] = true;
+
+                            if (quality == intendedMedicine)
+                            {
+                                consumeMedicine(quality);
+                                goto startOperating;
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (int i = 0; i < inspectedState.storedMedicine.Count; i++)
+            {
+                int quality = inspectedState.storedMedicine[i];
+
+                if (isMedicineValid(quality))
+                {
+                    storedMedicineArray[quality]++;
+
+                    if (medicineArray[quality].Count + storedMedicineArray[quality] >= operation.medicineAmount)
+                    {
+                        boolArray[quality] = true;
+
+                        if (quality == intendedMedicine)
+                        {
+                            consumeMedicine(quality);
+                            goto startOperating;
+                        }
+                    }
+                }
+            }
+
+            if (inspectedState != playerState)
+            {
+                for (int i = 0; i < playerState.storedMedicine.Count; i++)
+                {
+                    int quality = playerState.storedMedicine[i];
+
+                    if (isMedicineValid(quality))
+                    {
+                        playerStoredMedicineArray[quality]++;
+
+                        if (medicineArray[quality].Count + storedMedicineArray[quality] + playerStoredMedicineArray[quality] >= operation.medicineAmount)
+                        {
+                            boolArray[quality] = true;
+
+                            if (quality == intendedMedicine)
+                            {
+                                consumeMedicine(quality);
+                                goto startOperating;
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (int quality = 2; quality > -1; quality--)
+            {
+                if (boolArray[quality])
+                {
+                    consumeMedicine(quality);
+                    goto startOperating;
+                }
+            }
+
+            return;
+
+        startOperating:
+
             if (operation.name != "Anesthetize")
             {
                 RimAnesthetic anesthetic = null;
@@ -1694,6 +1800,53 @@ public class HealthTab : HudPart
             playerState.tendTime = Mathf.Round(playerState.tendTimeBase / RimHealthState.MedicalTendSpeed(playerState));
             playerState.tendTimeMax = playerState.tendTime;
             playerState.tendOperation = operation;
+
+            void consumeMedicine(int quality)
+            {
+                int removedMedicine = 0;
+
+                List<int> tempList = new (inspectedState.storedMedicine);
+
+                foreach (int j in tempList)
+                {
+                    if (removedMedicine >= storedMedicineArray[quality])
+                    {
+                        break;
+                    }
+
+                    if (j == quality)
+                    {
+                        inspectedState.storedMedicine.Remove(j);
+                        removedMedicine++;
+                    }
+                }
+
+                tempList = new(playerState.storedMedicine);
+
+                foreach (int j in tempList)
+                {
+                    if (removedMedicine >= playerStoredMedicineArray[quality])
+                    {
+                        break;
+                    }
+
+                    if (j == quality)
+                    {
+                        playerState.storedMedicine.Remove(j);
+                        removedMedicine++;
+                    }
+                }
+
+                foreach (RimMedicine medicine in medicineArray[quality]) 
+                {
+                    medicine.Destroy();
+                }
+            }
+
+            bool isMedicineValid(int quality)
+            {
+                return !boolArray[quality] && quality >= operation.medicineQuality && quality <= inspectedState.allowedMedicine;
+            }
         }
 
         void SpawnOperationList()
@@ -2091,9 +2244,9 @@ public class HealthTab : HudPart
             {
                 allowedMedicine.color = inspectedState.allowedMedicine switch
                 {
-                    0 => Color.white,
-                    1 => Color.green,
-                    2 => Color.blue,
+                    -1 => Color.white,
+                    0 => Color.green,
+                    1 => Color.blue,
                     _ => Color.cyan
                 };
 
@@ -2643,7 +2796,7 @@ public class HealthTab : HudPart
 
                     int medicalRequired = 0;
                     int medicineAmount = 1;
-                    int medicineQuality = 1;
+                    int medicineQuality = 0;
 
                     Type requiredObject = null;
 
@@ -2697,8 +2850,8 @@ public class HealthTab : HudPart
                         healthTabInfos[0].description.text = "  " + medicineAmount + "x ";
                         healthTabInfos[0].description.text += medicineQuality switch
                         {
-                            1 => "Any Medicine",
-                            2 => "Regular or better medicine",
+                            0 => "Any Medicine",
+                            1 => "Regular or better medicine",
                             _ => "Glitterworld Medicine"
                         };
 
@@ -2726,8 +2879,8 @@ public class HealthTab : HudPart
                         healthTabInfos[0].description.text = "  " + medicineAmount + "x ";
                         healthTabInfos[0].description.text += medicineQuality switch
                         {
-                            1 => "Any Medicine",
-                            2 => "Regular or better medicine",
+                            0 => "Any Medicine",
+                            1 => "Regular or better medicine",
                             _ => "Glitterworld Medicine"
                         };
 
@@ -2787,8 +2940,8 @@ public class HealthTab : HudPart
                         healthTabInfos[0].description.text = "  " + operation.medicineAmount + "x ";
                         healthTabInfos[0].description.text += operation.medicineQuality switch
                         {
-                            1 => "Any Medicine",
-                            2 => "Regular or better medicine",
+                            0 => "Any Medicine",
+                            1 => "Regular or better medicine",
                             _ => "Glitterworld Medicine"
                         };
 
@@ -2816,8 +2969,8 @@ public class HealthTab : HudPart
                         healthTabInfos[0].description.text = "  " + operation.medicineAmount + "x ";
                         healthTabInfos[0].description.text += operation.medicineQuality switch
                         {
-                            1 => "Any Medicine",
-                            2 => "Regular or better medicine",
+                            0 => "Any Medicine",
+                            1 => "Regular or better medicine",
                             _ => "Glitterworld Medicine"
                         };
 

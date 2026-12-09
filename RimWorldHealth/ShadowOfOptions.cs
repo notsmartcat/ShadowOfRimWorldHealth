@@ -20,12 +20,14 @@ public class ShadowOfOptions : OptionInterface
         downed_tend = config.Bind("downed_tend", "None, Player only or All", new ConfigurableInfo("Tend when \nDowned"));
         downed_combat = config.Bind("downed_combat", "None, Player only or All", new ConfigurableInfo("Combat when \nDowned"));
 
+        stored_medicine = config.Bind("stored_medicine", 3, new ConfigurableInfo("How many Medicines can creatures store in their hidden inventories. (Default = 3)", new ConfigAcceptableRange<int>(0, 10), "", new object[1] { "Stored Medicine Limit" }));
+
+        #region Player Specific
         player_1_key = config.Bind("player_1_key", KeyCode.H);
         player_2_key = config.Bind("player_2_key", KeyCode.G);
         player_3_key = config.Bind("player_3_key", KeyCode.H);
         player_4_key = config.Bind("player_4_key", KeyCode.H);
 
-        #region Player Specific
         coop_dead_saving = config.Bind("coop_dead_saving", "Clear all afflictions or clear life threatening afflictions", new ConfigurableInfo("Dead Saving"));
 
         player_uncon_movement = config.Bind("player_uncon_movement", true, new ConfigurableInfo("If turned On Players will still be able to move while they are Unconscious (Consciousness less then 30%) at a significantly slower rate. (Default = true)", null, "", new object[1] { "Uncon Player Movement" }));
@@ -509,12 +511,14 @@ public class ShadowOfOptions : OptionInterface
     public static Configurable<string> downed_tend;
     public static Configurable<string> downed_combat;
 
+    public static Configurable<int> stored_medicine;
+
+    #region Player Specific
     public static Configurable<KeyCode> player_1_key;
     public static Configurable<KeyCode> player_2_key;
     public static Configurable<KeyCode> player_3_key;
     public static Configurable<KeyCode> player_4_key;
 
-    #region Player Specific
     public static Configurable<string> coop_dead_saving;
 
     public static Configurable<bool> player_uncon_movement;
