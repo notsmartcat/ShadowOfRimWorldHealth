@@ -243,6 +243,17 @@ public class HealthTab : HudPart
         };
         hud.fContainers[1].AddChild(treatedSprite);
 
+        warningLabel = new(Custom.GetFont(), "Warning")
+        {
+            x = DrawPos().x - 100,
+            y = DrawPos().y,
+            alignment = FLabelAlignment.Center,
+            anchorX = 0.5f,
+            anchorY = 1f,
+            color = Color.red
+        };
+        hud.fContainers[1].AddChild(warningLabel);
+
         healthTabWholeBody = new HealthTabWholeBody(this);
     }
 
@@ -392,6 +403,9 @@ public class HealthTab : HudPart
             {
                 return;
             }
+
+            if (warningTimer > 0)
+                warningTimer--;
 
             foreach (RimBodyPart part in inspectedState.bodyParts)
             {
@@ -929,7 +943,7 @@ public class HealthTab : HudPart
                         "Install wooden hand" => 2,
                         "Install wooden foot" => 2,
                         _ => 1
-                    };
+                    }; //Will need to make this more versatile to account for different number of limbs
 
                     for (int i = 0; i < forLoops; i++)
                     {
@@ -1367,42 +1381,19 @@ public class HealthTab : HudPart
                     }
                     else if (selectedHorizontal == 1)
                     {
-                        switch (selectedVertical)
+                        int operationNum = selectedVertical - 2;
+
+                        if (inspectedState.operationsList.Count < operationNum + 1 || inspectedState.operationsList[operationNum] == null || playerState.tendOperation == inspectedState.operationsList[operationNum])
                         {
-                            case 2:
-                                if (inspectedState.operationsList.Count < 1 || inspectedState.operationsList[0] == null || inspectedState.operationsList[0].isSuspended || playerState.tendOperation == inspectedState.operationsList[0])
-                                {
-                                    break;
-                                }
-
-                                startOperating(inspectedState.operationsList[0]);
-
-                                break;
-                            case 3:
-                                if (inspectedState.operationsList.Count < 2 || inspectedState.operationsList[1] == null || inspectedState.operationsList[1].isSuspended || playerState.tendOperation == inspectedState.operationsList[1])
-                                {
-                                    break;
-                                }
-
-                                startOperating(inspectedState.operationsList[1]);
-                                break;
-                            case 4:
-                                if (inspectedState.operationsList.Count < 3 || inspectedState.operationsList[2] == null || inspectedState.operationsList[2].isSuspended || playerState.tendOperation == inspectedState.operationsList[2])
-                                {
-                                    break;
-                                }
-
-                                startOperating(inspectedState.operationsList[2]);
-                                break;
-                            case 5:
-                                if (inspectedState.operationsList.Count < 4 || inspectedState.operationsList[3] == null || inspectedState.operationsList[3].isSuspended || playerState.tendOperation == inspectedState.operationsList[3])
-                                {
-                                    break;
-                                }
-
-                                startOperating(inspectedState.operationsList[3]);
-                                break;
+                            return;
                         }
+                        if (inspectedState.operationsList[operationNum].isSuspended)
+                        {
+                            SetWarning("Operation is Suspended!");
+                            return;
+                        }
+
+                        startOperating(inspectedState.operationsList[operationNum]);
                     }
                     else if (selectedHorizontal == 1.1f)
                     {
@@ -1475,15 +1466,15 @@ public class HealthTab : HudPart
 
                                 if (inspectedState.operationsList.Count == 2)
                                 {
-                                    order = new List<int> { 1, 0 };
+                                    order = new() { 1, 0 };
                                 }
                                 else if (inspectedState.operationsList.Count == 3)
                                 {
-                                    order = new List<int> { 1, 0, 2 };
+                                    order = new() { 1, 0, 2 };
                                 }
                                 else
                                 {
-                                    order = new List<int> { 1, 0, 2, 3 };
+                                    order = new() { 1, 0, 2, 3 };
                                 }
 
                                 inspectedState.operationsList = order.Select(i => list[i]).ToList();
@@ -1497,7 +1488,7 @@ public class HealthTab : HudPart
                                 }
                                 else
                                 {
-                                    order = new List<int> { 0, 2, 1, 3 };
+                                    order = new() { 0, 2, 1, 3 };
                                 }
 
                                 inspectedState.operationsList = order.Select(i => list[i]).ToList();
@@ -1667,8 +1658,10 @@ public class HealthTab : HudPart
                 goto startOperating;
             }
 
-            if (inspectedState.allowedMedicine == -1 || inspectedState.allowedMedicine < operation.medicineQuality)
+            if (inspectedState.allowedMedicine < operation.medicineQuality)
             {
+                SetWarning("Allowed Medicine lower then required Medicine!");
+
                 return;
             }
 
@@ -1758,6 +1751,8 @@ public class HealthTab : HudPart
                     goto startOperating;
                 }
             }
+
+            SetWarning("Not enough allowed Medicine found in the area!");
 
             return;
 
@@ -1866,6 +1861,24 @@ public class HealthTab : HudPart
                 {
                     continue;
                 }
+
+                /*
+                bool alreadyExists = false;
+
+                foreach (RimOperation operation in inspectedState.operationsList)
+                {
+                    if (operation.name == possibleOperation)
+                    {
+                        alreadyExists = true;
+                        break;
+                    }
+                }
+
+                if (alreadyExists)
+                {
+                    continue;
+                }
+                */
 
                 int forLoops = possibleOperation switch
                 {
@@ -2136,6 +2149,8 @@ public class HealthTab : HudPart
             addBillLabel.isVisible = visible && overviewTab == 1;
 
             addBillSprite.isVisible = visible && overviewTab == 1;
+
+            warningLabel.isVisible = visible && warningTimer > 0;
 
             foreach (FSprite sprite in operationBackgrounds)
             {
@@ -4238,6 +4253,8 @@ public class HealthTab : HudPart
 
         playerState.tendAffliction = null;
         playerState.tendOperation = null;
+
+        warningTimer = 0;
     }
 
     public string ScarName(RimScar scar)
@@ -4496,6 +4513,12 @@ public class HealthTab : HudPart
         return text;
     }
 
+    private void SetWarning(string text)
+    {
+        warningLabel.text = text;
+        warningTimer = 120;
+    }
+
     #region Values
     public RimState playerState;
     public AbstractCreature player;
@@ -4525,6 +4548,9 @@ public class HealthTab : HudPart
     private List<string> capacityValueNamesNames;
 
     private readonly FSprite allowedMedicine;
+
+    public readonly FLabel warningLabel;
+    private int warningTimer = 0;
 
     #region Operations related
     private readonly FLabel operationsLabel;
@@ -4641,6 +4667,9 @@ public class HealthTabBodyPart
             anchorY = 1f
         };
         owner.hud.fContainers[1].AddChild(bodyPartName);
+
+        background.MoveBehindOtherNode(owner.warningLabel);
+        bodyPartName.MoveBehindOtherNode(owner.warningLabel);
 
         if (owner.isOperationListActive && owner.operationList.Count > 0)
         {
@@ -5164,6 +5193,10 @@ public class HealthTabWholeBody
             color = Color.white
         };
         owner.hud.fContainers[1].AddChild(bloodLossName);
+
+        background.MoveBehindOtherNode(owner.warningLabel);
+        name.MoveBehindOtherNode(owner.warningLabel);
+        bloodLossName.MoveBehindOtherNode(owner.warningLabel);
     }
 
     public Vector2 DrawPos(bool usePivot = true)
@@ -5513,6 +5546,9 @@ public class HealthTabAffliction
         };
         owner.hud.fContainers[1].AddChild(icon);
 
+        name.MoveBehindOtherNode(owner.warningLabel);
+        icon.MoveBehindOtherNode(owner.warningLabel);
+
         if (owner.isOperationListActive && owner.operationList.Count > 0)
         {
             name.MoveBehindOtherNode(owner.operationList[0].backgrounds[0]);
@@ -5598,6 +5634,14 @@ public class HealthTabInfo
             color = Color.red
         };
         owner.hud.fContainers[1].AddChild(colouredName2);
+
+        backgrounds[0].MoveBehindOtherNode(owner.warningLabel);
+        backgrounds[1].MoveBehindOtherNode(owner.warningLabel);
+        name.MoveBehindOtherNode(owner.warningLabel); 
+        nameStatus.MoveBehindOtherNode(owner.warningLabel);
+        description.MoveBehindOtherNode(owner.warningLabel);
+        colouredName.MoveBehindOtherNode(owner.warningLabel);
+        colouredName2.MoveBehindOtherNode(owner.warningLabel);
     }
 
     public Vector2 DrawPos()
@@ -5844,6 +5888,9 @@ public class HealthTabInfo
         nameStatus.RemoveFromContainer();
 
         description.RemoveFromContainer();
+
+        colouredName.RemoveFromContainer();
+        colouredName2.RemoveFromContainer();
     }
 
     #region Values
