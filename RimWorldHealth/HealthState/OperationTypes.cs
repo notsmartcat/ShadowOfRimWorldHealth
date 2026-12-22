@@ -18,10 +18,7 @@ public class RimOperation(string name, string subName, RimBodyPart part, int[] m
     public Type requiredObject = requiredObject; //The object required to operate, the object can either be on the floor near where the operation happens or can be held by the surgeon.
 }
 
-public class RimLimbReplacement(string name, string subName, RimBodyPart part, int[] medicalRequirments, Type requiredObject, string limbName, string limbSubName, Func<RimArtificialPartBase> replacement) : RimOperation(name, subName, part, medicalRequirments, requiredObject)
+public class RimLimbReplacementOperation(string name, string subName, RimBodyPart part, int[] medicalRequirments, Type requiredObject, Func<RimArtificialPartBase> replacement) : RimOperation(name, subName, part, medicalRequirments, requiredObject)
 {
-    public string limbName = limbName;
-    public string limbSubName = limbSubName;
-
     public Func<RimArtificialPartBase> replacement = replacement;
 }

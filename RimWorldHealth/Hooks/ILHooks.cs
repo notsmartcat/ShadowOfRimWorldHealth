@@ -3717,7 +3717,7 @@ internal class ILHooks
     }
     public static void SporeCloudUpdateForceFull(Player self)
     {
-        if (self.State == null || !healthState.TryGetValue(self.State, out RimState state))
+        if (self.State == null || !healthState.TryGetValue(self.State, out RimState _))
         {
             return;
         }
@@ -3727,7 +3727,7 @@ internal class ILHooks
 
     public static void SporeCloudUpdateAdd(Creature self)
     {
-        if (self.State == null || !healthState.TryGetValue(self.State, out RimState state))
+        if (self.State == null || !healthState.TryGetValue(self.State, out RimState _))
         {
             return;
         }

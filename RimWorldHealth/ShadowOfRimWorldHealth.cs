@@ -216,6 +216,7 @@ public class RimWorldHealth : BaseUnityPlugin
             Logger = base.Logger;
 
             Content.Register(new IContent[1] { new RimMedicineFisob() });
+            Content.Register(new IContent[1] { new RimProstheticFisob() });
 
             On.Player.Update += PlayerUpdate;
 
@@ -348,13 +349,13 @@ public class RimWorldHealth : BaseUnityPlugin
         {
             if (Input.GetKey("n"))
             {
-                state.bloodLoss = 0.5f;
+                //state.bloodLoss = 0.5f;
 
                 //self.injectedPoison = 0.2f;
 
-                self.Hypothermia = 0.06f;
+                //self.Hypothermia = 0.06f;
 
-                self.airInLungs = 0.5f;
+                //self.airInLungs = 0.5f;
 
                 if (tempButtonHeld)
                 {
@@ -362,6 +363,16 @@ public class RimWorldHealth : BaseUnityPlugin
                 }
 
                 tempButtonHeld = true;
+
+                for (int i = 0; i < state.bodyParts.Count; i++)
+                {
+                    if (!state.bodyParts[i].isInternal && !state.bodyParts[i].isSolid && !IsDestroyed(state.bodyParts[i]) && state.bodyParts[i].afflictions.Count == 0)
+                    {
+                        state.bodyParts[i].afflictions.Add(new RimInfection(self.State, null));
+
+                        break;
+                    }
+                }
 
                 return;
 
@@ -426,12 +437,12 @@ public class RimWorldHealth : BaseUnityPlugin
             {
                 //RWHealthState.Burn(state);
 
-                for (int i = 0; i < state.bodyParts.Count; i++)
+                foreach (RimBodyPart part in state.bodyParts)
                 {
-                    if (state.bodyParts[i] is Arm part && !IsDestroyed(part) && part.subName == "Right")
+                    if (!part.isBionic && (part is Spine || part is Stomach || part is Heart || part is Eye || part is Ear || part is Jaw || part is Tongue || part is Arm || part is Hand || part is Foot || part is Leg))
                     {
-                        RimHealthState.Damage(self.State, state, new RimPoke(), 999999f, 999, part, "oopsie");
-
+                        Func<RimArtificialPartBase> replacement = () => new RimPegLeg(self.State, part);
+                        RimHealthState.SurgicallyAttach(self.State, state, new RimLimbReplacementOperation("Temp", part.subName, part, [0,0,0], null, replacement));
                         break;
                     }
                 }
@@ -543,7 +554,7 @@ public class RimWorldHealth : BaseUnityPlugin
 
     public static bool IsDestroyed(RimBodyPart self)
     {
-        return self.afflictions.Count != 0 && self.afflictions[0] is RimDestroyed;
+        return self != null && self.afflictions.Count != 0 && self.afflictions[0] is RimDestroyed;
     }
 
     public static bool IsSubPartDestroyed(RimState state, RimBodyPart self)

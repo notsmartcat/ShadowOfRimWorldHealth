@@ -118,7 +118,7 @@ public class RimDisease : RimTendableAffliction
         labelColour = new(0.9f, 1f, 0.35f);
     }
 
-    public string name = "";
+    public string name = "Default Disease";
 
     public bool lethal = false; //Lethal diseases will kill when their severity reaches 100%
 

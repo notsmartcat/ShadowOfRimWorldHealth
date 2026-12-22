@@ -26,24 +26,24 @@ public class RimHealthState
             }
         }
 
-        for (int i = 0; i < bodyParts.Count; i++)
+        foreach (RimBodyPart part in bodyParts)
         {
-            if (bodyParts[i].quantity == 2)
+            if (part.quantity == 2)
             {
-                RimBodyPart bodyPart = null;
+                RimBodyPart newPart = null;
 
-                if (bodyParts[i] is Eye)
+                if (part is Eye)
                 {
-                    bodyPart = new Eye(creatureState);
+                    newPart = new Eye(creatureState);
                 }
-                else if (bodyParts[i] is Ear)
+                else if (part is Ear)
                 {
-                    bodyPart = new Ear(creatureState);
+                    newPart = new Ear(creatureState);
                 }
 
-                else if (bodyParts[i] is Shoulder)
+                else if (part is Shoulder)
                 {
-                    bodyPart = new Shoulder(creatureState);
+                    newPart = new Shoulder(creatureState);
 
                     if (!state.armSetNames.Contains("Right"))
                     {
@@ -56,52 +56,52 @@ public class RimHealthState
 
                     if (state.armSet.TryGetValue("Right", out ArmSet rightSet))
                     {
-                        rightSet.shoulder = bodyParts[i] as Shoulder;
+                        rightSet.shoulder = part as Shoulder;
                     }
                     else
                     {
-                        state.armSet.Add("Right", new ArmSet() { shoulder = bodyParts[i] as Shoulder });
+                        state.armSet.Add("Right", new ArmSet() { shoulder = part as Shoulder });
                     }
 
                     if (state.armSet.TryGetValue("Left", out ArmSet leftSet))
                     {
-                        leftSet.shoulder = bodyPart as Shoulder;
+                        leftSet.shoulder = newPart as Shoulder;
                     }
                     else
                     {
-                        state.armSet.Add("Left", new ArmSet() { shoulder = bodyPart as Shoulder });
+                        state.armSet.Add("Left", new ArmSet() { shoulder = newPart as Shoulder });
                     }
                 }
-                else if (bodyParts[i] is Arm)
+                else if (part is Arm)
                 {
-                    bodyPart = new Arm(creatureState);
+                    newPart = new Arm(creatureState);
 
                     if (state.armSet.TryGetValue("Right", out ArmSet rightSet))
                     {
-                        rightSet.arm = bodyParts[i] as Arm;
+                        rightSet.arm = part as Arm;
                     }
                     if (state.armSet.TryGetValue("Left", out ArmSet leftSet))
                     {
-                        leftSet.arm = bodyPart as Arm;
+                        leftSet.arm = newPart as Arm;
                     }
                 }
-                else if (bodyParts[i] is Hand)
+                else if (part is Hand)
                 {
-                    bodyPart = new Hand(creatureState);
+                    newPart = new Hand(creatureState);
 
                     if (state.armSet.TryGetValue("Right", out ArmSet rightSet))
                     {
-                        rightSet.hand = bodyParts[i] as Hand;
+                        rightSet.hand = part as Hand;
                     }
                     if (state.armSet.TryGetValue("Left", out ArmSet leftSet))
                     {
-                        leftSet.hand = bodyPart as Hand;
+                        leftSet.hand = newPart as Hand;
                     }
                 }
 
-                else if (bodyParts[i] is Leg)
+                else if (part is Leg)
                 {
-                    bodyPart = new Leg(creatureState);
+                    newPart = new Leg(creatureState);
 
                     if (!state.legSetNames.Contains("Right"))
                     {
@@ -114,183 +114,191 @@ public class RimHealthState
 
                     if (state.legSet.TryGetValue("Right", out LegSet rightSet))
                     {
-                        rightSet.leg = bodyParts[i] as Leg;
+                        rightSet.leg = part as Leg;
                     }
                     else
                     {
-                        state.legSet.Add("Right", new LegSet() { leg = bodyParts[i] as Leg });
+                        state.legSet.Add("Right", new LegSet() { leg = part as Leg });
                     }
 
                     if (state.legSet.TryGetValue("Left", out LegSet leftSet))
                     {
-                        leftSet.leg = bodyPart as Leg;
+                        leftSet.leg = newPart as Leg;
                     }
                     else
                     {
-                        state.legSet.Add("Left", new LegSet() { leg = bodyPart as Leg });
+                        state.legSet.Add("Left", new LegSet() { leg = newPart as Leg });
                     }
                 }
-                else if (bodyParts[i] is Foot)
+                else if (part is Foot)
                 {
-                    bodyPart = BodyPartType(bodyParts[i]);
+                    newPart = BodyPartType(part);
 
                     if (state.legSet.TryGetValue("Right", out LegSet rightSet))
                     {
-                        rightSet.foot = bodyParts[i] as Foot;
+                        rightSet.foot = part as Foot;
                     }
                     if (state.legSet.TryGetValue("Left", out LegSet leftSet))
                     {
-                        leftSet.foot = bodyPart as Foot;
+                        leftSet.foot = newPart as Foot;
                     }
                 }
 
-                else if (bodyParts[i] is Clavicle)
+                else if (part is Clavicle)
                 {
-                    bodyPart = new Clavicle(creatureState);
+                    newPart = new Clavicle(creatureState);
 
                     if (state.armSet.TryGetValue("Right", out ArmSet rightSet))
                     {
-                        rightSet.clavicle = bodyParts[i] as Clavicle;
+                        rightSet.clavicle = part as Clavicle;
                     }
                     if (state.armSet.TryGetValue("Left", out ArmSet leftSet))
                     {
-                        leftSet.clavicle = bodyPart as Clavicle;
+                        leftSet.clavicle = newPart as Clavicle;
                     }
                 }
-                else if (bodyParts[i] is Humerus)
+                else if (part is Humerus)
                 {
-                    bodyPart = new Humerus(creatureState);
+                    newPart = new Humerus(creatureState);
 
                     if (state.armSet.TryGetValue("Right", out ArmSet rightSet))
                     {
-                        rightSet.humerus = bodyParts[i] as Humerus;
+                        rightSet.humerus = part as Humerus;
                     }
                     if (state.armSet.TryGetValue("Left", out ArmSet leftSet))
                     {
-                        leftSet.humerus = bodyPart as Humerus;
+                        leftSet.humerus = newPart as Humerus;
                     }
                 }
-                else if (bodyParts[i] is Radius)
+                else if (part is Radius)
                 {
-                    bodyPart = new Radius(creatureState);
+                    newPart = new Radius(creatureState);
 
                     if (state.armSet.TryGetValue("Right", out ArmSet rightSet))
                     {
-                        rightSet.radius = bodyParts[i] as Radius;
+                        rightSet.radius = part as Radius;
                     }
                     if (state.armSet.TryGetValue("Left", out ArmSet leftSet))
                     {
-                        leftSet.radius = bodyPart as Radius;
+                        leftSet.radius = newPart as Radius;
                     }
                 }
 
-                else if (bodyParts[i] is Femur)
+                else if (part is Femur)
                 {
-                    bodyPart = new Femur(creatureState);
+                    newPart = new Femur(creatureState);
 
                     if (state.legSet.TryGetValue("Right", out LegSet rightSet))
                     {
-                        rightSet.femur = bodyParts[i] as Femur;
+                        rightSet.femur = part as Femur;
                     }
                     if (state.legSet.TryGetValue("Left", out LegSet leftSet))
                     {
-                        leftSet.femur = bodyPart as Femur;
+                        leftSet.femur = newPart as Femur;
                     }
                 }
-                else if (bodyParts[i] is Tibia)
+                else if (part is Tibia)
                 {
-                    bodyPart = new Tibia(creatureState);
+                    newPart = new Tibia(creatureState);
 
                     if (state.legSet.TryGetValue("Right", out LegSet rightSet))
                     {
-                        rightSet.tibia = bodyParts[i] as Tibia;
+                        rightSet.tibia = part as Tibia;
                     }
                     if (state.legSet.TryGetValue("Left", out LegSet leftSet))
                     {
-                        leftSet.tibia = bodyPart as Tibia;
+                        leftSet.tibia = newPart as Tibia;
                     }
                 }
 
-                else if (bodyParts[i] is Lung)
+                else if (part is Lung)
                 {
-                    bodyPart = new Lung(creatureState);
+                    newPart = new Lung(creatureState);
                 }
-                else if (bodyParts[i] is Kidney)
+                else if (part is Kidney)
                 {
-                    bodyPart = new Kidney(creatureState);
-                }
-
-                if (bodyPart != null)
-                {
-                    bodyPart.subName = "Left";
-
-                    BodyPartChanges(bodyPart);
-
-                    state.bodyParts.Add(bodyPart);
+                    newPart = new Kidney(creatureState);
                 }
 
-                bodyParts[i].subName = "Right";
+                if (newPart != null)
+                {
+                    newPart.subName = "Left"; //This will show up first when going through the list of bodyparts, it is left for the Operation list as that starts from left.
 
-                BodyPartChanges(bodyParts[i]);
+                    BodyPartChanges(newPart);
 
-                state.bodyParts.Add(bodyParts[i]);
+                    state.bodyParts.Add(newPart);
+                }
+
+                part.subName = "Right";
+
+                BodyPartChanges(part);
+
+                state.bodyParts.Add(part);
             }
-            else if (bodyParts[i] is Finger finger)
+            else if (part is Finger finger)
             {
-                for (int k = 0; k < state.armSetNames.Count; k++)
-                {
-                    for (int fingerNumber = 0; fingerNumber < bodyParts[i].quantity / state.armSetNames.Count; fingerNumber++)
-                    {
-                        finger ??= BodyPartType(bodyParts[i]) as Finger;
+                Finger oldFinger = finger;
 
-                        if (bodyParts[i].quantity == 10)
+                for (int fingerNumber = 0; fingerNumber < part.quantity / state.armSetNames.Count; fingerNumber++)
+                {
+                    string name = "";
+                    float coverage = 8f;
+
+                    if (part.quantity == 10)
+                    {
+                        switch (fingerNumber)
                         {
-                            switch (fingerNumber)
-                            {
-                                case 0:
-                                    finger.name = "Pinky";
-                                    finger.coverage = 6f;
-                                    break;
-                                case 1:
-                                    finger.name = "Ring Finger";
-                                    finger.coverage = 7f;
-                                    break;
-                                case 2:
-                                    finger.name = "Middle Finger";
-                                    finger.coverage = 8f;
-                                    break;
-                                case 3:
-                                    finger.name = "Index Finger";
-                                    finger.coverage = 7f;
-                                    break;
-                                case 4:
-                                    finger.name = "Thumb";
-                                    finger.coverage = 8f;
-                                    break;
-                            }
+                            case 0:
+                                name = "Pinky";
+                                coverage = 6f;
+                                break;
+                            case 1:
+                                name = "Ring Finger";
+                                coverage = 7f;
+                                break;
+                            case 2:
+                                name = "Middle Finger";
+                                coverage = 8f;
+                                break;
+                            case 3:
+                                name = "Index Finger";
+                                coverage = 7f;
+                                break;
+                            case 4:
+                                name = "Thumb";
+                                coverage = 8f;
+                                break;
                         }
-                        else if (bodyParts[i].quantity == 6)
+                    }
+                    else if (part.quantity == 6)
+                    {
+                        switch (fingerNumber)
                         {
-                            switch (fingerNumber)
-                            {
-                                case 0:
-                                    finger.name = "Pinky";
-                                    finger.coverage = 6f;
-                                    break;
-                                case 1:
-                                    finger.name = "Middle Finger";
-                                    finger.coverage = 8f;
-                                    break;
-                                case 2:
-                                    finger.name = "Thumb";
-                                    finger.coverage = 8f;
-                                    break;
-                            }
+                            case 0:
+                                name = "Pinky";
+                                coverage = 6f;
+                                break;
+                            case 1:
+                                name = "Middle Finger";
+                                coverage = 8f;
+                                break;
+                            case 2:
+                                name = "Thumb";
+                                coverage = 8f;
+                                break;
                         }
-                        else
-                        {
-                            finger.name = "Finger " + fingerNumber;
-                        }
+                    }
+                    else
+                    {
+                        name = "Finger " + fingerNumber;
+                    }
+
+                    for (int k = 0; k < state.armSetNames.Count; k++)
+                    {
+                        finger ??= BodyPartType(oldFinger) as Finger;
+
+                        finger.name = name;
+                        finger.coverage = coverage;
 
                         finger.subName = state.armSetNames[k];
                         finger.group.Add(state.armSetNames[k] + "Hand");
@@ -308,56 +316,64 @@ public class RimHealthState
                     }
                 }
             }
-            else if (bodyParts[i] is Toe toe)
+            else if (part is Toe toe)
             {
-                for (int k = 0; k < state.legSetNames.Count; k++)
-                {
-                    for (int toeNumber = 0; toeNumber < bodyParts[i].quantity / state.legSetNames.Count; toeNumber++)
-                    {
-                        toe ??= BodyPartType(bodyParts[i]) as Toe;
+                Toe oldToe = toe;
 
-                        if (bodyParts[i].quantity == 10)
+                for (int toeNumber = 0; toeNumber < part.quantity / state.legSetNames.Count; toeNumber++)
+                {
+                    string name = "";
+                    float coverage = 8f;
+
+                    if (part.quantity == 10)
+                    {
+                        switch (toeNumber)
                         {
-                            switch (toeNumber)
-                            {
-                                case 0:
-                                    toe.name = "Little Toe";
-                                    toe.coverage = 6f;
-                                    break;
-                                case 1:
-                                    toe.name = "Fourth Toe";
-                                    toe.coverage = 7f;
-                                    break;
-                                case 2:
-                                    toe.name = "Middle Toe";
-                                    toe.coverage = 8f;
-                                    break;
-                                case 3:
-                                    toe.name = "Second Toe";
-                                    toe.coverage = 9f;
-                                    break;
-                                case 4:
-                                    toe.name = "Big Toe";
-                                    toe.coverage = 9f;
-                                    break;
-                            }
+                            case 0:
+                                name = "Little Toe";
+                                coverage = 6f;
+                                break;
+                            case 1:
+                                name = "Fourth Toe";
+                                coverage = 7f;
+                                break;
+                            case 2:
+                                name = "Middle Toe";
+                                coverage = 8f;
+                                break;
+                            case 3:
+                                name = "Second Toe";
+                                coverage = 9f;
+                                break;
+                            case 4:
+                                name = "Big Toe";
+                                coverage = 9f;
+                                break;
                         }
-                        else if (bodyParts[i].quantity == 4)
+                    }
+                    else if (part.quantity == 4)
+                    {
+                        switch (toeNumber)
                         {
-                            switch (toeNumber)
-                            {
-                                case 0:
-                                    toe.name = "Right Toe";
-                                    break;
-                                case 1:
-                                    toe.name = "Left Toe";
-                                    break;
-                            }
+                            case 0:
+                                name = "Left Toe";
+                                break;
+                            case 1:
+                                name = "Right Toe";
+                                break;
                         }
-                        else
-                        {
-                            toe.name = "Toe " + toeNumber;
-                        }
+                    }
+                    else
+                    {
+                        name = "Toe " + toeNumber;
+                    }
+
+                    for (int k = 0; k < state.legSetNames.Count; k++)
+                    {
+                        toe ??= BodyPartType(oldToe) as Toe;
+
+                        toe.name = name;
+                        toe.coverage = coverage;
 
                         toe.subName = state.legSetNames[k];
 
@@ -378,13 +394,13 @@ public class RimHealthState
             {
                 if (self is Player player && player.SlugCatClass.value == "Spear")
                 {
-                    if (bodyParts[i] is Jaw jaw)
+                    if (part is Jaw jaw)
                     {
                         jaw.capacity.Clear();
                         state.eatingBP.Remove(jaw);
                         state.talkingBP.Remove(jaw);
                     }
-                    else if (bodyParts[i] is Neck neck)
+                    else if (part is Neck neck)
                     {
                         neck.capacity.Remove("Eating");
                         state.eatingBP.Remove(neck);
@@ -393,17 +409,17 @@ public class RimHealthState
                     }
                 }
 
-                BodyPartChanges(bodyParts[i]);
+                BodyPartChanges(part);
 
-                state.bodyParts.Add(bodyParts[i]);
+                state.bodyParts.Add(part);
 
-                if (bodyParts[i] is Brain brain)
+                if (part is Brain brain)
                 {
                     state.consciousnessSource = brain;
                 }
             }
 
-            foreach (string group in state.bodyParts[i].group)
+            foreach (string group in part.group)
             {
                 if (!state.clothingArmour.ContainsKey(group))
                 {
@@ -415,60 +431,60 @@ public class RimHealthState
         for (int i = 0; i < self.bodyChunks.Length; i++)
         {
             List<float> list = new(2)
-                {
-                    0, 0
-                };
+            {
+                0, 0
+            };
             state.visualBleedAmount.Add(list);
         }
 
-        for (int i = 0; i < state.bodyParts.Count; i++)
+        foreach (RimBodyPart part in state.bodyParts)
         {
-            state.maxHealth += state.bodyParts[i].maxHealth;
+            state.maxHealth += part.maxHealth;
 
-            if (state.bodyParts[i].capacity.Count == 0 || state.bodyParts[i] is Shoulder || state.bodyParts[i] is Arm || state.bodyParts[i] is Hand || state.bodyParts[i] is Finger || state.bodyParts[i] is Leg || state.bodyParts[i] is Foot || state.bodyParts[i] is Clavicle || state.bodyParts[i] is Humerus || state.bodyParts[i] is Radius || state.bodyParts[i] is Femur || state.bodyParts[i] is Tibia || state.bodyParts[i] is Toe)
+            if (part.capacity.Count == 0 || part is Shoulder || part is Arm || part is Hand || part is Finger || part is Leg || part is Foot || part is Clavicle || part is Humerus || part is Radius || part is Femur || part is Tibia || part is Toe)
             {
                 continue;
             }
 
-            if (state.bodyParts[i].capacity.Contains("Blood Filtration"))
+            if (part.capacity.Contains("Blood Filtration"))
             {
-                state.bloodFiltrationBP.Add(state.bodyParts[i]);
+                state.bloodFiltrationBP.Add(part);
             }
-            if (state.bodyParts[i].capacity.Contains("Blood Pumping"))
+            if (part.capacity.Contains("Blood Pumping"))
             {
-                state.bloodPumpingBP.Add(state.bodyParts[i]);
+                state.bloodPumpingBP.Add(part);
             }
-            if (state.bodyParts[i].capacity.Contains("Breathing"))
+            if (part.capacity.Contains("Breathing"))
             {
-                state.breathingBP.Add(state.bodyParts[i]);
+                state.breathingBP.Add(part);
             }
-            if (state.bodyParts[i].capacity.Contains("Digestion"))
+            if (part.capacity.Contains("Digestion"))
             {
-                state.digestionBP.Add(state.bodyParts[i]);
+                state.digestionBP.Add(part);
             }
-            if (state.bodyParts[i].capacity.Contains("Eating"))
+            if (part.capacity.Contains("Eating"))
             {
-                state.eatingBP.Add(state.bodyParts[i]);
+                state.eatingBP.Add(part);
             }
-            if (state.bodyParts[i].capacity.Contains("Hearing"))
+            if (part.capacity.Contains("Hearing"))
             {
-                state.hearingBP.Add(state.bodyParts[i]);
+                state.hearingBP.Add(part);
             }
-            if (state.bodyParts[i].capacity.Contains("Manipulation"))
+            if (part.capacity.Contains("Manipulation"))
             {
-                state.manipulationBP.Add(state.bodyParts[i]);
+                state.manipulationBP.Add(part);
             }
-            if (state.bodyParts[i].capacity.Contains("Moving"))
+            if (part.capacity.Contains("Moving"))
             {
-                state.movingBP.Add(state.bodyParts[i]);
+                state.movingBP.Add(part);
             }
-            if (state.bodyParts[i].capacity.Contains("Sight"))
+            if (part.capacity.Contains("Sight"))
             {
-                state.sightBP.Add(state.bodyParts[i]);
+                state.sightBP.Add(part);
             }
-            if (state.bodyParts[i].capacity.Contains("Talking"))
+            if (part.capacity.Contains("Talking"))
             {
-                state.talkingBP.Add(state.bodyParts[i]);
+                state.talkingBP.Add(part);
             }
         }
 
@@ -479,7 +495,7 @@ public class RimHealthState
                 part = part switch
                 {
                     SlugcatFinger => new SlugcatFinger(creatureState),
-                    _ => new Finger(creatureState),
+                    _ => new Finger(creatureState)
                 };
 
                 return part;
@@ -489,7 +505,7 @@ public class RimHealthState
                 part = part switch
                 {
                     SlugcatToe => new SlugcatToe(creatureState),
-                    _ => new Toe(creatureState),
+                    _ => new Toe(creatureState)
                 };
 
                 return part;
@@ -499,13 +515,13 @@ public class RimHealthState
                 part = part switch
                 {
                     SlugcatPaw => new SlugcatPaw(creatureState),
-                    _ => new Foot(creatureState),
+                    _ => new Foot(creatureState)
                 };
 
                 return part;
             }
 
-            return new RimBodyPart(creatureState);
+            return part;
         }
 
         void BodyPartChanges(RimBodyPart part)
@@ -546,7 +562,7 @@ public class RimHealthState
 
                 bool containsLowestConnection = false;
 
-                List<int> tempList = part.connectedBodyChunks;
+                List<int> tempList = new(part.connectedBodyChunks);
 
                 for (int i = 0; i < tempList.Count; i++)
                 {
@@ -1016,6 +1032,8 @@ public class RimHealthState
         float painFactor = 1f;
 
         float maxConsciousness = -1;
+
+        state.consciousState = 0;
 
         if (!self.dead)
         {
@@ -1993,7 +2011,7 @@ public class RimHealthState
     {
         DestroyBodyPart(self, state, new RimSurgicalCut(), part, "", "", null);
     }
-    public static void SurgicallyAttach(CreatureState self, RimState state, RimLimbReplacement limbReplacement)
+    public static void SurgicallyAttach(CreatureState self, RimState state, RimLimbReplacementOperation limbReplacement)
     {
         RimBodyPart focusedBodyPart = limbReplacement.part;
 
@@ -2310,7 +2328,7 @@ public class RimHealthState
 
     public static void Burn(RimState state)
     {
-        if (!state.onFire) //currently chance to be set on fire is guaranteed as nothing reduces flamability so I didn't bother adding the flamability stat
+        if (!state.onFire) //currently chance to be set on fire is guaranteed as nothing reduces flamability I didn't bother adding the flamability stat
         {
             state.fireRate = 40;
             state.onFire = true;
@@ -2463,37 +2481,35 @@ public class RimHealthState
             if (!fullBodyPartAmount)
             {
                 bodyParts = new(21)
-                    {
-                        new UpperTorso(creatureState),
+                {
+                    new UpperTorso(creatureState),
 
-                        new Neck(creatureState),
+                    new Neck(creatureState),
                         new Head(creatureState),
+                            new Skull(creatureState),
+                                new Brain(creatureState),
                         new Eye(creatureState),
                         new Ear(creatureState),
                         new Nose(creatureState),
                         new Jaw(creatureState),
 
-                        new Shoulder(creatureState),
-                        new Arm(creatureState),
-                        new Hand(creatureState),
+                    new Spine(creatureState),
 
-                        new Leg(creatureState),
+                    new Stomach(creatureState),
+                    new Heart(creatureState),
+                    new Lung(creatureState),
+                    new Kidney(creatureState),
+                    new Liver(creatureState),
+
+                    new Shoulder(creatureState),
+                        new Arm(creatureState),
+                            new Hand(creatureState),
+
+                    new Leg(creatureState),
                         new SlugcatPaw(creatureState),
 
-                        new Tail(creatureState),
-
-                        new Skull(creatureState),
-
-                        new Spine(creatureState),
-
-                        new Brain(creatureState),
-
-                        new Stomach(creatureState),
-                        new Heart(creatureState),
-                        new Lung(creatureState),
-                        new Kidney(creatureState),
-                        new Liver(creatureState),
-                    };
+                    new Tail(creatureState),
+                };
             }
             else if (player.SlugCatClass.value == "Spear")
             {
@@ -2502,45 +2518,41 @@ public class RimHealthState
                     new UpperTorso(creatureState),
 
                     new Neck(creatureState),
-                    new Head(creatureState),
-                    new Eye(creatureState),
-                    new Ear(creatureState),
-                    new Nose(creatureState),
-                    new Jaw(creatureState),
-
-                    new Shoulder(creatureState),
-                    new Arm(creatureState),
-                    new Hand(creatureState),
-                    new SlugcatFinger(creatureState),
-
-                    new Leg(creatureState),
-                    new SlugcatPaw(creatureState),
-                    new SlugcatToe(creatureState),
-
-                    new Tail(creatureState),
-
-                    new Skull(creatureState),
+                        new Head(creatureState),
+                            new Skull(creatureState),
+                                new Brain(creatureState),
+                        new Eye(creatureState),
+                        new Ear(creatureState),
+                        new Nose(creatureState),
+                        new Jaw(creatureState),
 
                     new Spine(creatureState),
                     new Ribcage(creatureState),
                     new Sternum(creatureState),
-
-                    new Clavicle(creatureState),
-                    new Humerus(creatureState),
-                    new Radius(creatureState),
-
-                    new Pelvis(creatureState),
-
-                    new Femur(creatureState),
-                    new Tibia(creatureState),
-
-                    new Brain(creatureState),
 
                     new Stomach(creatureState),
                     new Heart(creatureState),
                     new Lung(creatureState),
                     new Kidney(creatureState),
                     new Liver(creatureState),
+
+                    new Shoulder(creatureState),
+                        new Clavicle(creatureState),
+                        new Arm(creatureState),
+                            new Humerus(creatureState),
+                            new Radius(creatureState),
+                            new Hand(creatureState),
+                                new SlugcatFinger(creatureState),
+
+                    new Pelvis(creatureState),
+
+                    new Leg(creatureState),
+                        new Femur(creatureState),
+                        new Tibia(creatureState),
+                        new SlugcatPaw(creatureState),
+                            new SlugcatToe(creatureState),
+
+                    new Tail(creatureState),
                 };
             }
             else
@@ -2550,93 +2562,86 @@ public class RimHealthState
                     new UpperTorso(creatureState),
 
                     new Neck(creatureState),
-                    new Head(creatureState),
-                    new Eye(creatureState),
-                    new Ear(creatureState),
-                    new Nose(creatureState),
-                    new Jaw(creatureState),
-                    new Tongue(creatureState),
-
-                    new Shoulder(creatureState),
-                    new Arm(creatureState),
-                    new Hand(creatureState),
-                    new SlugcatFinger(creatureState),
-
-                    new Leg(creatureState),
-                    new SlugcatPaw(creatureState),
-                    new SlugcatToe(creatureState),
-
-                    new Tail(creatureState),
-
-                    new Skull(creatureState),
+                        new Head(creatureState),
+                            new Skull(creatureState),
+                                new Brain(creatureState),
+                        new Eye(creatureState),
+                        new Ear(creatureState),
+                        new Nose(creatureState),
+                        new Jaw(creatureState),
+                            new Tongue(creatureState),
 
                     new Spine(creatureState),
                     new Ribcage(creatureState),
                     new Sternum(creatureState),
-
-                    new Clavicle(creatureState),
-                    new Humerus(creatureState),
-                    new Radius(creatureState),
-
-                    new Pelvis(creatureState),
-
-                    new Femur(creatureState),
-                    new Tibia(creatureState),
-
-                    new Brain(creatureState),
 
                     new Stomach(creatureState),
                     new Heart(creatureState),
                     new Lung(creatureState),
                     new Kidney(creatureState),
                     new Liver(creatureState),
+
+                    new Shoulder(creatureState),
+                        new Clavicle(creatureState),
+                        new Arm(creatureState),
+                            new Humerus(creatureState),
+                            new Radius(creatureState),
+                            new Hand(creatureState),
+                                new SlugcatFinger(creatureState),
+
+                    new Pelvis(creatureState),
+
+                    new Leg(creatureState),
+                        new Femur(creatureState),
+                        new Tibia(creatureState),
+                        new SlugcatPaw(creatureState),
+                            new SlugcatToe(creatureState),
+
+                    new Tail(creatureState),
                 };
             }
         }
         else
         {
-            bodyParts = new(31) {
+            bodyParts = new(31)
+            {
                 new UpperTorso(creatureState),
 
                 new Neck(creatureState),
-                new Head(creatureState),
-                new Eye(creatureState),
-                new Ear(creatureState),
-                new Nose(creatureState),
-                new Jaw(creatureState),
-                new Tongue(creatureState),
-
-                new Shoulder(creatureState),
-                new Arm(creatureState),
-                new Hand(creatureState),
-                new Finger(creatureState),
-
-                new Leg(creatureState),
-                new Foot(creatureState),
-                new Toe(creatureState),
-
-                new Skull(creatureState),
+                    new Head(creatureState),
+                        new Skull(creatureState),
+                            new Brain(creatureState),
+                    new Eye(creatureState),
+                    new Ear(creatureState),
+                    new Nose(creatureState),
+                    new Jaw(creatureState),
+                        new Tongue(creatureState),
 
                 new Spine(creatureState),
                 new Ribcage(creatureState),
                 new Sternum(creatureState),
-
-                new Clavicle(creatureState),
-                new Humerus(creatureState),
-                new Radius(creatureState),
-
-                new Pelvis(creatureState),
-
-                new Femur(creatureState),
-                new Tibia(creatureState),
-
-                new Brain(creatureState),
 
                 new Stomach(creatureState),
                 new Heart(creatureState),
                 new Lung(creatureState),
                 new Kidney(creatureState),
                 new Liver(creatureState),
+
+                new Shoulder(creatureState),
+                    new Clavicle(creatureState),
+                    new Arm(creatureState),
+                        new Humerus(creatureState),
+                        new Radius(creatureState),
+                        new Hand(creatureState),
+                            new SlugcatFinger(creatureState),
+
+                new Pelvis(creatureState),
+
+                new Leg(creatureState),
+                    new Femur(creatureState),
+                    new Tibia(creatureState),
+                    new SlugcatPaw(creatureState),
+                        new SlugcatToe(creatureState)
             };
         }
 

@@ -14,7 +14,7 @@ sealed class RimMedicineFisob : Fisob
 
     public RimMedicineFisob() : base(RimMedicine)
     {
-        Icon = new RimHerbalMedicineIcon();
+        Icon = new RimMedicineIcon();
 
         SandboxPerformanceCost = new(linear: 0.35f, exponential: 0f);
 
@@ -53,7 +53,7 @@ sealed class RimMedicineFisob : Fisob
     }
 }
 
-sealed class RimHerbalMedicineIcon : Icon
+sealed class RimMedicineIcon : Icon
 {
     public override int Data(AbstractPhysicalObject apo)
     {

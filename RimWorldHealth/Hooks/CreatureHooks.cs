@@ -246,9 +246,9 @@ internal class CreatureHooks
                     healthTabs[playerState.playerNumber].OperationRemoved();
                 }
 
-                if (state.tendOperation is RimLimbReplacement limbReplacement)
+                if (state.tendOperation is RimLimbReplacementOperation limbReplacement)
                 {
-                    if (IsDestroyed(limbReplacement.part))
+                    if (limbReplacement.part == null || IsDestroyed(limbReplacement.part))
                     {
                         goto skipOperation;
                     }
