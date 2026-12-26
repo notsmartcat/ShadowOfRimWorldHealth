@@ -50,7 +50,8 @@ public class RimWorldHealthHandler : BaseSavedDataHandler
                     data[saveSlot] = save;
                 }
 
-                Debug.Log(all + "Saving Failed for player number " + playerNumber);
+                Debug.Log($"{all}ERROR! Saving Failed for player number {playerNumber}!");
+                RimWorldHealth.Logger.LogError($"{all}ERROR! Saving Failed for player number {playerNumber}!");
 
                 continue;
             }

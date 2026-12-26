@@ -1702,7 +1702,7 @@ public class RimHealthState
     public static void Damage(CreatureState self, RimState state, RimDamageType damageType, float damage, float AP, RimBodyPart bodyPart, string attackName = "", string attackerName = "", RimWeaponStats weapon = null)
     {
         #region Armour
-        if (damageType.armourCategory != "")
+        if (damageType.armourCategory != "" && damageType is not RimSurgicalCut)
         {
             List<List<float>> armour = new(1) { bodyPart.armour };
 
@@ -1808,7 +1808,7 @@ public class RimHealthState
         if (health <= 0f)
         {
             if (ShadowOfOptions.debug_logs.Value)
-                Debug.Log(all + self.creature + "'s " + focusedBodyPart.name + " was destroyed");
+                Debug.Log($"{all}{self.creature}'s {focusedBodyPart.name} was destroyed");
 
             DestroyBodyPart(self, state, damageType, focusedBodyPart, attackName, attackerName, weapon);
 
@@ -1818,7 +1818,7 @@ public class RimHealthState
         else
         {
             if (ShadowOfOptions.debug_logs.Value && damageType is not RimBurn)
-                Debug.Log(all + self.creature + "'s " + focusedBodyPart.name + " was damaged for " + damage);
+                Debug.Log($"{all}{self.creature}'s {focusedBodyPart.name} was damaged for {damage}");
 
             focusedBodyPart.afflictions.Add(Scar(self, damageType, damage, focusedBodyPart, attackName, attackerName));
             focusedBodyPart.health = health;
@@ -1851,7 +1851,7 @@ public class RimHealthState
                         if (health <= 0f)
                         {
                             if (ShadowOfOptions.debug_logs.Value)
-                                Debug.Log(all + self.creature + "'s extra bodypart " + focusedBodyPart + " was destroyed");
+                                Debug.Log($"{all}{self.creature}'s extra bodypart {focusedBodyPart} was destroyed");
 
                             DestroyBodyPart(self, state, damageType, focusedBodyPart, attackName, attackerName, weapon);
                             extraDamage = health * -1;
@@ -1860,7 +1860,7 @@ public class RimHealthState
                         else
                         {
                             if (ShadowOfOptions.debug_logs.Value && damageType is not RimBurn)
-                                Debug.Log(all + self.creature + "'s extra bodypart " + focusedBodyPart + " was damaged for " + tempDamage);
+                                Debug.Log($"{all}{self.creature}'s extra bodypart {focusedBodyPart} was damaged for {tempDamage}");
 
                             extraDamage = 0f;
 
@@ -1892,7 +1892,7 @@ public class RimHealthState
                         if (health <= 0f)
                         {
                             if (ShadowOfOptions.debug_logs.Value)
-                                Debug.Log(all + self.creature + "'s extra bodypart " + focusedBodyPart + " was destroyed");
+                                Debug.Log($"{all}{self.creature}'s extra bodypart {focusedBodyPart} was destroyed");
 
                             DestroyBodyPart(self, state, damageType, focusedBodyPart, attackName, attackerName, weapon);
                             extraDamage = health * -1;
@@ -1903,7 +1903,7 @@ public class RimHealthState
                         else
                         {
                             if (ShadowOfOptions.debug_logs.Value && damageType is not RimBurn)
-                                Debug.Log(all + self.creature + "'s extra bodypart " + focusedBodyPart + " was damaged for " + tempDamage);
+                                Debug.Log($"{all}{self.creature}'s extra bodypart {focusedBodyPart} was damaged for {tempDamage}");
 
                             extraDamage = 0f;
 
@@ -1935,7 +1935,7 @@ public class RimHealthState
                         if (health <= 0f)
                         {
                             if (ShadowOfOptions.debug_logs.Value)
-                                Debug.Log(all + self.creature + "'s extra bodypart " + focusedBodyPart + " was destroyed");
+                                Debug.Log($"{all}{self.creature}'s extra bodypart {focusedBodyPart} was destroyed");
 
                             DestroyBodyPart(self, state, damageType, focusedBodyPart, attackName, attackerName, weapon);
                             extraDamage = health * -1;
@@ -1946,7 +1946,7 @@ public class RimHealthState
                         else
                         {
                             if (ShadowOfOptions.debug_logs.Value && damageType is not RimBurn)
-                                Debug.Log(all + self.creature + "'s extra bodypart " + focusedBodyPart + " was damaged for " + tempDamage);
+                                Debug.Log($"{all}{self.creature}'s extra bodypart {focusedBodyPart} was damaged for {tempDamage}");
 
                             extraDamage = 0f;
 
@@ -2298,7 +2298,7 @@ public class RimHealthState
         }
 
         if (ShadowOfOptions.debug_logs.Value)
-            Debug.Log(all + " " + self.creature + " was destroyed by burning");
+            Debug.Log($"{all} {self.creature} was destroyed by burning");
 
         if (self.creature.realizedCreature == null)
         {

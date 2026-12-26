@@ -110,7 +110,7 @@ internal class SavingandLoadingHooks
 
             foreach (RimBodyPart part in state.bodyParts)
             {
-                string bodyPartName = "ShadowOfRimWorld" + GetBodyPartKeyName(part);
+                string bodyPartName = $"ShadowOfRimWorld{GetBodyPartKeyName(part)}";
 
                 if (savedData.TryGetValue(bodyPartName, out string bodyPartAfflictions))
                 {
@@ -785,7 +785,7 @@ internal class SavingandLoadingHooks
         if (willSeverityMax && !willImmunityMax || willSeverityMax && willImmunityMax && severityMaxTimer > immunityMaxTimer)
         {
             if (ShadowOfOptions.debug_logs.Value)
-                Debug.Log(all + creatureState + "'s " + disease + "'s severity won");
+                Debug.Log($"{all}{creatureState}'s {disease}'s severity won");
 
             if (ticksPassed != -1)
             {

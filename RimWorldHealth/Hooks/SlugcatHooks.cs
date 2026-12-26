@@ -25,6 +25,7 @@ internal class SlugcatHooks
         On.Player.ThrownSpear += PlayerThrownSpear;
         On.Player.ThrowObject += PlayerThrowObject;
         On.Player.Update += PlayerUpdate;
+        On.Player.UpdateBodyMode += PlayerUpdateBodyMode;
         #endregion
 
         #region PlayerGraphics
@@ -38,6 +39,8 @@ internal class SlugcatHooks
         On.MoreSlugcats.SlugNPCAI.Move += SlugNPCAIMove;
         #endregion
     }
+
+
 
     #region Player
     static void NewPlayer(On.Player.orig_ctor orig, Player self, AbstractCreature abstractCreature, World world)
@@ -460,6 +463,48 @@ internal class SlugcatHooks
             }
         }
     }
+    static void PlayerUpdateBodyMode(On.Player.orig_UpdateBodyMode orig, Player self)
+    {
+        if (self.State == null || !healthState.TryGetValue(self.State, out RimState state) || state.manipulation == 1 && state.moving == 1 && state.consciousState == 0)
+        {
+            orig(self);
+            return;
+        }
+
+        float multiplyer;
+
+        if (self.bodyMode == Player.BodyModeIndex.Stand)
+        {
+            multiplyer = GetPlayerMovementSpeedMultiplier(state, 0f);
+
+            if (multiplyer < 0.5f)
+            {
+                state.animationOffset++;
+
+                int animationOffsetLimit = multiplyer < 0.3 ? 2 : 1;
+
+                if (state.animationOffset >= animationOffsetLimit)
+                {
+                    state.animationOffset = 0;
+                }
+                else
+                {
+                    self.animationFrame--;
+                }
+            }
+        } //Used to slow down the walking/running animation when walking slowly
+        else if (self.bodyMode == Player.BodyModeIndex.Crawl && self.evenUpdate)
+        {
+            multiplyer = GetPlayerMovementSpeedMultiplier(state, 0.5f);
+
+            if (multiplyer < 0.5f)
+            {
+                self.animationFrame--;
+            }
+        } //Used to prevent a fast "humping" motion when crawling slowly
+
+        orig(self);
+    }
     #endregion
 
     #region PlayerGraphics
@@ -648,8 +693,8 @@ internal class SlugcatHooks
                         }
                         else
                         {
-                            Debug.Log(all + affliction + " does not belong to any tendable check");
-                            RimWorldHealth.Logger.LogError(all + affliction + " does not belong to any tendable check");
+                            Debug.Log($"{all}ERROR! {affliction} does not belong to any tendable check!");
+                            RimWorldHealth.Logger.LogError($"{all}ERROR! {affliction} does not belong to any tendable check!");
                         }
                     }
                     else if (affliction is RimDisease disease && disease.timeUntilTreatment <= 0)

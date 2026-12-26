@@ -246,6 +246,13 @@ internal class CreatureHooks
                     healthTabs[playerState.playerNumber].OperationRemoved();
                 }
 
+                CreatureState creatureState = self.abstractCreature.state;
+
+                if (state.tendTarget != null && state.tendTarget.State != null)
+                {
+                    creatureState = state.tendTarget.State;
+                }
+
                 if (state.tendOperation is RimLimbReplacementOperation limbReplacement)
                 {
                     if (limbReplacement.part == null || IsDestroyed(limbReplacement.part))
@@ -260,21 +267,65 @@ internal class CreatureHooks
 
                     limbReplacement.part.afflictions.Clear();
 
-                    CreatureState creatureState = self.abstractCreature.state;
-
-                    if (state.tendTarget != null && state.tendTarget.State != null)
-                    {
-                        creatureState = state.tendTarget.State;
-                    }
-
                     if (limbReplacement.replacement == null)
                     {
                         RimHealthState.SurgicallyRemove(creatureState, inspectedState, limbReplacement.part);
                     }
                     else
                     {
-
                         RimHealthState.SurgicallyAttach(creatureState, inspectedState, limbReplacement);
+                    }
+                }
+                else if (state.tendOperation.GetType() == typeof(RimOperation))
+                {
+                    if (state.tendOperation.name == "Euthanize by Cut")
+                    {
+                        RimBodyPart neck = null;
+
+                        foreach (RimBodyPart part in inspectedState.bodyParts)
+                        {
+                            if (part is Neck && !IsDestroyed(part))
+                            {
+                                neck = part;
+                                break;
+                            }
+                        }
+
+                        if (neck != null)
+                            RimHealthState.Damage(creatureState, inspectedState, new RimSurgicalCut(), 1, 0, null);
+
+                        creatureState.Die();
+                    }
+                    else if (state.tendOperation.name == "Anesthetize")
+                    {
+                        RimAnesthetic anesthetic = null;
+
+                        foreach (RimAffliction affliction in inspectedState.wholeBodyAfflictions)
+                        {
+                            if (affliction is RimAnesthetic tempAnesthetic)
+                            {
+                                anesthetic = tempAnesthetic;
+                                break;
+                            }
+                        }
+
+                        int ticks = Mathf.RoundToInt(Random.Range(cycleLength * 0.75f, cycleLength * 2f)) * 40 * 60;
+
+                        if (anesthetic != null)
+                        {
+                            if (anesthetic.lastAmount < ticks)
+                            {
+                                anesthetic.lastAmount = ticks;
+                            }
+
+                            anesthetic.amount = anesthetic.lastAmount;
+                        }
+                        else
+                        {
+                            inspectedState.wholeBodyAfflictions.Add(new RimAnesthetic(creatureState, null, ticks));
+                        }
+
+                        inspectedState.updateCapacities = true;
                     }
                 }
 
@@ -410,8 +461,8 @@ internal class CreatureHooks
 
                 if (type == null)
                 {
-                    Debug.Log(all + " CreatureViolence: Both Attacker and Damage Type are null, no damage is done");
-                    RimWorldHealth.Logger.LogError(all + " CreatureViolence: Both Attacker and Damage Type are null, no damage is done");
+                    Debug.Log($"{all}ERROR! CreatureViolence: Both Attacker and Damage Type are null, no damage is done!");
+                    RimWorldHealth.Logger.LogError($"{all}ERROR! CreatureViolence: Both Attacker and Damage Type are null, no damage is done!");
                 }
                 else if (type == Creature.DamageType.Electric)
                 {
@@ -482,8 +533,8 @@ internal class CreatureHooks
                 }
                 else
                 {
-                    Debug.Log(all + " CreatureViolence: " + type + " is not a valid Creature.DamageType");
-                    RimWorldHealth.Logger.LogError(all + " CreatureViolence: " + type + " is not a valid Creature.DamageType");
+                    Debug.Log($"{all}ERROR! CreatureViolence: {type} is not a valid Creature.DamageType!");
+                    RimWorldHealth.Logger.LogError($"{all}ERROR! CreatureViolence: {type} is not a valid Creature.DamageType!");
 
                     attackName = "None";
 
@@ -732,8 +783,8 @@ internal class CreatureHooks
                 }
                 else
                 {
-                    Debug.Log(all + " CreatureViolence: " + attacker.ToString() + " is not a valid Weapon");
-                    RimWorldHealth.Logger.LogError(all + " CreatureViolence: " + attacker.ToString() + " is not a valid Weapon");
+                    Debug.Log($"{all}ERROR! CreatureViolence: {attacker} is not a valid weapon!");
+                    RimWorldHealth.Logger.LogError($"{all}ERROR! CreatureViolence: {attacker} is not a valid weapon!");
 
                     attackName = attacker.ToString();
 
@@ -744,7 +795,7 @@ internal class CreatureHooks
                 break;
             case BigNeedleWorm:
                 attackerName = GetCreatureName((Creature)attacker);
-                attackName = attackerName + " - Needle";
+                attackName = $"{attackerName} - Needle";
 
                 Override();
 
@@ -756,7 +807,7 @@ internal class CreatureHooks
             case BigSpider:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Fangs";
+                attackName = $"{attackerName} - Fangs";
 
                 Override();
 
@@ -768,7 +819,7 @@ internal class CreatureHooks
             case DropBug:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Mandibles";
+                attackName = $"{attackerName} - Mandibles";
 
                 Override();
 
@@ -780,7 +831,7 @@ internal class CreatureHooks
             case EggBug:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Spine Spikes";
+                attackName = $"{attackerName} - Spine Spikes";
 
                 Override();
 
@@ -792,7 +843,7 @@ internal class CreatureHooks
             case JetFish:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Head";
+                attackName = $"{attackerName} - Head";
 
                 Override();
 
@@ -803,7 +854,7 @@ internal class CreatureHooks
             case Leech:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Teeth";
+                attackName = $"{attackerName} - Teeth";
 
                 Override();
 
@@ -817,7 +868,7 @@ internal class CreatureHooks
 
                 if (type == Creature.DamageType.Explosion && damage == 1.5f || type == Creature.DamageType.Electric && damage == 0.1f)
                 {
-                    attackName = attackerName + " - Blizzard Laser";
+                    attackName = $"{attackerName} - Blizzard Laser";
 
                     Override();
 
@@ -828,7 +879,7 @@ internal class CreatureHooks
                 }
                 else
                 {
-                    attackName = attackerName + " - Teeth";
+                    attackName = $"{attackerName} - Teeth";
 
                     Override();
 
@@ -842,7 +893,7 @@ internal class CreatureHooks
             case MirosBird:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Teeth";
+                attackName = $"{attackerName} - Teeth";
 
                 Override();
 
@@ -877,7 +928,7 @@ internal class CreatureHooks
                 }
                 else
                 {
-                    attackName = attackerName + " - Teeth";
+                    attackName = $"{attackerName} - Teeth";
 
                     Override();
 
@@ -902,7 +953,7 @@ internal class CreatureHooks
             case Vulture:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Teeth";
+                attackName = $"{attackerName} - Teeth";
 
                 Override();
 
@@ -914,7 +965,7 @@ internal class CreatureHooks
             case MoreSlugcats.StowawayBug:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Tendril";
+                attackName = $"{attackerName} - Tendril";
 
                 Override();
 
@@ -926,7 +977,7 @@ internal class CreatureHooks
             case Watcher.BoxWorm:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Steam";
+                attackName = $"{attackerName} - Steam";
 
                 Override();
 
@@ -938,7 +989,7 @@ internal class CreatureHooks
             case Watcher.DrillCrab:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Drill";
+                attackName = $"{attackerName} - Drill";
 
                 Override();
 
@@ -952,7 +1003,7 @@ internal class CreatureHooks
 
                 if (type == Creature.DamageType.Bite)
                 {
-                    attackName = attackerName + " - Tendril";
+                    attackName = $"{attackerName} - Tendril";
 
                     Override();
 
@@ -963,7 +1014,7 @@ internal class CreatureHooks
                 }
                 else
                 {
-                    attackName = attackerName + " - Head";
+                    attackName = $"{attackerName} - Head";
 
                     Override();
 
@@ -975,7 +1026,7 @@ internal class CreatureHooks
             case Watcher.Loach:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Head";
+                attackName = $"{attackerName} - Head";
 
                 Override();
 
@@ -987,7 +1038,7 @@ internal class CreatureHooks
             case Watcher.Rat:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Head";
+                attackName = $"{attackerName} - Head";
 
                 Override();
 
@@ -999,7 +1050,7 @@ internal class CreatureHooks
             case Watcher.RippleSpider:
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Head";
+                attackName = $"{attackerName} - Head";
 
                 Override();
 
@@ -1008,8 +1059,8 @@ internal class CreatureHooks
                 BluntDamage(self.State, state, hitChunk, damage, AP, attackName, attackerName);
                 break;
             default:
-                Debug.Log(all + " CreatureViolence: " + attacker.ToString() + " is not a valid Creature");
-                RimWorldHealth.Logger.LogError(all + " CreatureViolence: " + attacker.ToString() + " is not a valid Creature");
+                Debug.Log($"{all}ERROR! CreatureViolence: {attacker} is not a valid Creature!");
+                RimWorldHealth.Logger.LogError($"{all}ERROR! CreatureViolence: {attacker} is not a valid Creature!");
 
                 if (attacker is not Creature)
                 {
@@ -1018,7 +1069,7 @@ internal class CreatureHooks
 
                 attackerName = GetCreatureName((Creature)attacker);
 
-                attackName = attackerName + " - Unknown";
+                attackName = $"{attackerName} - Unknown";
 
                 Override();
 

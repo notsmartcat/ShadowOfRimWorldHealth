@@ -90,6 +90,8 @@ public class RimWorldHealth : BaseUnityPlugin
 
         public bool wasLastBehaviourTend = false; //Used by AI to continue tending if they tended previousily.
 
+        public int animationOffset = 0; //Used (currently only by Slugcat) as a timer to mess with animations
+
         #region Medical
         public int medicalSkill = 0; //Ranges from 0 to 20, affects Medical Operation Speed, Medical Surgery Success Chance, Medical Tend Quality and Medical Tend Speed. Currently there is no way to increase it.
 
@@ -364,6 +366,7 @@ public class RimWorldHealth : BaseUnityPlugin
 
                 tempButtonHeld = true;
 
+                /*
                 for (int i = 0; i < state.bodyParts.Count; i++)
                 {
                     if (!state.bodyParts[i].isInternal && !state.bodyParts[i].isSolid && !IsDestroyed(state.bodyParts[i]) && state.bodyParts[i].afflictions.Count == 0)
@@ -373,7 +376,16 @@ public class RimWorldHealth : BaseUnityPlugin
                         break;
                     }
                 }
+                */
 
+                for (int k = 0; k < state.bodyParts.Count; k++)
+                {
+                    if (state.bodyParts[k] is Leg part && !IsDestroyed(part))
+                    {
+                        RimHealthState.Damage(self.State, state, new RimPoke(), 5f, 0, part, "oopsie");
+                    }
+                }
+                state.updateCapacities = true;
                 return;
 
                 for (int i = 0; i < state.bodyParts.Count; i++)
@@ -417,16 +429,6 @@ public class RimWorldHealth : BaseUnityPlugin
                             RimHealthState.Damage(self.State, state, new RimCut(), 0.5f, 0, state.bodyParts[i], "testtesttesttesttesttest testtesttesttesttesttest testtesttesttesttesttest");
                         }
                     }
-
-                    for (int k = 0; k < state.bodyParts.Count; k++)
-                    {
-                        if (state.bodyParts[k] is Leg part && !IsDestroyed(part))
-                        {
-                            RimHealthState.Damage(self.State, state, new RimPoke(), 999999f, 999, part, "oopsie");
-
-                            break;
-                        }
-                    }
                 }
             }
             else
@@ -442,7 +444,7 @@ public class RimWorldHealth : BaseUnityPlugin
                     if (!part.isBionic && (part is Spine || part is Stomach || part is Heart || part is Eye || part is Ear || part is Jaw || part is Tongue || part is Arm || part is Hand || part is Foot || part is Leg))
                     {
                         Func<RimArtificialPartBase> replacement = () => new RimPegLeg(self.State, part);
-                        RimHealthState.SurgicallyAttach(self.State, state, new RimLimbReplacementOperation("Temp", part.subName, part, [0,0,0], null, replacement));
+                        RimHealthState.SurgicallyAttach(self.State, state, new RimLimbReplacementOperation("Temp", part.subName, part, [0,0,0], null, "", replacement));
                         break;
                     }
                 }
@@ -1307,8 +1309,8 @@ public class RimWorldHealth : BaseUnityPlugin
 
         if (focusedBodyPart == null)
         {
-            Debug.Log(all + "Error, hit bodypart is null");
-            RimWorldHealth.Logger.LogInfo(all + "Error, hit bodypart is null");
+            Debug.Log($"{all}ERROR! hit bodypart is null!");
+            Logger.LogInfo($"{all}ERROR! hit bodypart is null!");
         }
 
         return focusedBodyPart;
@@ -1446,7 +1448,7 @@ public class RimWorldHealth : BaseUnityPlugin
 
                 if (!singleplayerHud && (!ModManager.MSC || self.State is not MoreSlugcats.PlayerNPCState))
                 {
-                    name = "Player " + (((PlayerState)self.State).playerNumber + 1);
+                    name = $"Player {((PlayerState)self.State).playerNumber + 1}";
                 }
                 break;
             case SkyWhale:
@@ -1500,8 +1502,8 @@ public class RimWorldHealth : BaseUnityPlugin
                 break;
             default:
                 name = self.ToString();
-                Debug.Log(all + self + " is a unknown creature");
-                Logger.LogError(all + self + " is a unknown creature");
+                Debug.Log($"{all}ERROR! {self} is a unknown creature!");
+                Logger.LogError($"{all}ERROR! {self} is a unknown creature!");
                 break;
         }
 
@@ -2010,13 +2012,13 @@ public class RimWorldHealth : BaseUnityPlugin
 
                 while (state.tendTime < 0)
                 {
-                    Debug.Log("tend time was " + state.tendTime);
+                    //Debug.Log("tend time was " + state.tendTime);
                     state.tendTime += Mathf.RoundToInt(state.tendTimeBase / RimHealthState.MedicalTendSpeed(state));
-                    Debug.Log("new tend time " + state.tendTime);
+                    //Debug.Log("new tend time " + state.tendTime);
                     timesTended++;
                 }
 
-                Debug.Log("tending times " + timesTended);
+                //Debug.Log("tending times " + timesTended);
 
                 for (int i = 0; i < timesTended; i++)
                 {
@@ -2074,8 +2076,8 @@ public class RimWorldHealth : BaseUnityPlugin
                                 }
                                 else
                                 {
-                                    Debug.Log(all + affliction + " does not belong to any tendable check");
-                                    Logger.LogError(all + affliction + " does not belong to any tendable check");
+                                    Debug.Log($"{all}ERROR! {affliction} does not belong to any tendable check!");
+                                    Logger.LogError($"{all}ERROR! {affliction} does not belong to any tendable check!");
                                 }
                             }
                             else if (affliction is RimDisease disease && disease.timeUntilTreatment <= 0)

@@ -165,7 +165,7 @@ public class HealthTab : HudPart
 
         for (int i = 0; i < 4; i++)
         {
-            operationNames.Add(new FLabel(Custom.GetFont(), "Operation " + i));
+            operationNames.Add(new FLabel(Custom.GetFont(), $"Operation {i}"));
             operationNames[i].x = DrawPos().x - 305;
             operationNames[i].y = DrawPos().y + 65 - (45 * i);
             operationNames[i].alignment = FLabelAlignment.Left;
@@ -925,6 +925,7 @@ public class HealthTab : HudPart
 
                     string operationName = "";
                     string operationSubName = "";
+                    RimBodyPart operatedPart = null;
 
                     foreach (OperationSelection operation in operationList)
                     {
@@ -932,407 +933,185 @@ public class HealthTab : HudPart
                         {
                             operationName = operation.name;
                             operationSubName = operation.subName;
+                            operatedPart = operation.part;
                             break;
                         }
                     }
 
-                    int forLoops = operationName switch
-                    {
-                        "Harvest" => 6,
-                        "Install peg leg" => 2,
-                        "Install wooden hand" => 2,
-                        "Install wooden foot" => 2,
-                        _ => 1
-                    }; //Will need to make this more versatile to account for different number of limbs
+                    Func<RimArtificialPartBase> replacement = null;
 
-                    for (int i = 0; i < forLoops; i++)
-                    {
-                        bool forceContinue = false;
+                    Type requiredObject = null;
 
-                        Type partType = null;
-                        string partSubName = "";
-
-                        switch (operationName)
-                        {
-                            case "Harvest":
-                                switch (i)
-                                {
-                                    case 0:
-                                        partType = typeof(Heart);
-                                        break;
-                                    case 1:
-                                        partType = typeof(Lung);
-                                        partSubName = "Left";
-                                        break;
-                                    case 2:
-                                        partType = typeof(Lung);
-                                        partSubName = "Right";
-                                        break;
-                                    case 3:
-                                        partType = typeof(Kidney);
-                                        partSubName = "Left";
-                                        break;
-                                    case 4:
-                                        partType = typeof(Kidney);
-                                        partSubName = "Right";
-                                        break;
-                                    case 5:
-                                        partType = typeof(Liver);
-                                        break;
-                                }
-                                break;
-                            case "Remove (tongue)":
-                                partType = typeof(Tongue);
-                                break;
-                            case "Install wooden hand":
-                                switch (i)
-                                {
-                                    case 0:
-                                        partType = typeof(Arm);
-                                        partSubName = "Left";
-                                        break;
-                                    case 1:
-                                        partType = typeof(Arm);
-                                        partSubName = "Right";
-                                        break;
-                                }
-                                break;
-                            case "Install wooden foot":
-                                switch (i)
-                                {
-                                    case 0:
-                                        partType = typeof(Leg);
-                                        partSubName = "Left";
-                                        break;
-                                    case 1:
-                                        partType = typeof(Leg);
-                                        partSubName = "Right";
-                                        break;
-                                }
-                                break;
-                            case "Install denture (jaw)":
-                                partType = typeof(Head);
-                                break;
-                        }
-
-                        foreach (RimOperation operation in inspectedState.operationsList)
-                        {
-                            if (operation.name == operationName && operation.subName == operationSubName)
-                            {
-                                forceContinue = true;
-                                break;
-                            }
-                        }
-
-                        if (forceContinue)
-                        {
-                            continue;
-                        }
-
-                        if (partType == null)
-                        {
-                            //goto skipBodyPart;
-                        }
-
-                        forceContinue = true;
-
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if (part.GetType() == partType && part.subName == partSubName && !IsDestroyed(part))
-                            {
-                                forceContinue = false;
-                                break;
-                            }
-                        }
-
-                        if (forceContinue)
-                        {
-                            continue;
-                        }
-
-                        //skipBodyPart:
-
-
-                    }
-
-                    //"Remove bionic spine",
-                    //"Remove bionic stomach",
-                    //"Remove bionic heart",
-                    //"Harvest",
-                    //(All "Remove bionic" below are ordered by left first and right last no matter which prosthetic is installed)
-                    //"Remove bionic eye",
-                    //"Remove bionic ear",
-                    //"Remove bionic jaw",
-                    //"Remove (tongue)", (same for default and bionic tongue)
-                    //"Remove bionic arm",
-                    //"Remove wooden hand",
-                    //"Remove wooden foot",
-                    //"Remove bionic leg",
-                    //"Amputate",
-                    //"Euthanize by Cut", "Anesthetize",
-                    //"Install archotech eye",
-                    //"Install archotech arm",
-                    //"Install archotech leg",
-                    //"Install bionic eye",
-                    //"Install bionic arm",
-                    //"Install bionic leg",
-                    //"Install bionic spine",
-                    //"Install bionic heart",
-                    //"Install bionic stomach",
-                    //"Install bionic ear",
-                    //"Install bionic tongue",
-                    //"Install bionic jaw",
-                    //"Install peg leg",
-                    //"Install wooden hand",
-                    //"Install wooden foot",
-                    //"Install denture (jaw)",
-                    //"Install heart",
-                    //"Install lung",
-                    //"Install kidney",
-                    //"Install liver",
-                    //"Install prosthetic heart",
+                    string requiredObjectName = "";
 
                     int[] medicalRequirments = [0, 1, 0];
 
                     if (operationName == "Euthanize by Cut" || operationName == "Anesthetize")
                     {
-                        inspectedState.operationsList.Add(new RimOperation(operationName, operationSubName, null, medicalRequirments, null));
+                        inspectedState.operationsList.Add(new RimOperation(operationName, operationSubName, null, medicalRequirments));
+
+                        isOperationListActive = false;
+                        return;
                     }
-                    else
+
+                    if (operatedPart == null)
                     {
-                        Func<RimArtificialPartBase> replacement = null;
-                        RimBodyPart operatedPart = null;
-
-                        string nameOverride = "";
-
-                        string operationNameOverride = "";
-                        string operationSubNameOverride = "";
-
-                        Type requiredObject = null;
-
-                        switch (operationName)
-                        {
-                            case "Harvest":
-                                switch (operationSubName)
-                                {
-                                    case "(heart)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Heart heart)
-                                            {
-                                                operatedPart = part;
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                    case "(left lung)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Lung lung && lung.subName == "Left")
-                                            {
-                                                operatedPart = part;
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                    case "(right lung)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Lung lung && lung.subName == "Right")
-                                            {
-                                                operatedPart = part;
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                    case "(left kidney)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Kidney kidney && kidney.subName == "Left")
-                                            {
-                                                operatedPart = part;
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                    case "(right kidney)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Kidney kidney && kidney.subName == "Right")
-                                            {
-                                                operatedPart = part;
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                    case "(liver)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Liver liver)
-                                            {
-                                                operatedPart = part;
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                }
-                                break;
-                            case "Remove (tongue)":
-                                foreach (RimBodyPart part in inspectedState.bodyParts)
-                                {
-                                    if (part is Tongue tongue)
-                                    {
-                                        operatedPart = part;
-                                        break;
-                                    }
-                                }
-                                break;
-                            case "Amputate":
-
-                                break; //unfinished
-                            case "Install archotech eye":
-                                medicalRequirments = [5, 2, 0];
-                                break; //unfinished
-                            case "Install archotech arm":
-                                medicalRequirments = [5, 2, 0];
-                                break; //unfinished
-                            case "Install archotech leg":
-                                medicalRequirments = [5, 2, 0];
-                                break; //unfinished
-                            case "Install bionic arm":
-                                medicalRequirments = [5, 2, 0];
-                                break; //unfinished
-                            case "Install peg leg":
-                                switch (operationSubName)
-                                {
-                                    case "(left leg)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Leg leg && leg.subName == "Left")
-                                            {
-                                                operatedPart = part;
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                    case "(right leg)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Leg leg && leg.subName == "Right")
-                                            {
-                                                operatedPart = part;
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                }
-
-                                replacement = () => new RimPegLeg(inspectedCreatureState, operatedPart);
-
-                                medicalRequirments = [3, 2, 0];
-                                requiredObject = typeof(Spear);
-                                break;
-                            case "Install wooden hand":
-                                switch (operationSubName)
-                                {
-                                    case "(left hand)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Hand hand && hand.subName == "Left")
-                                            {
-                                                operatedPart = part;
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                    case "(right hand)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Hand hand && hand.subName == "Right")
-                                            {
-                                                operatedPart = part;
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                }
-
-                                replacement = () => new RimWoodenHand(inspectedCreatureState, operatedPart);
-
-                                medicalRequirments = [3, 2, 0];
-                                break;
-                            case "Install wooden foot":
-                                switch (operationSubName)
-                                {
-                                    case "(left foot)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Foot foot && foot.subName == "Left")
-                                            {
-                                                operatedPart = part;
-
-                                                if (foot is SlugcatPaw)
-                                                {
-                                                    nameOverride = "paw";
-                                                    operationNameOverride = "Install wooden paw";
-                                                    operationSubNameOverride = "(left paw)";
-                                                }
-
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                    case "(right foot)":
-                                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                                        {
-                                            if (part is Foot foot && foot.subName == "Right")
-                                            {
-                                                operatedPart = part;
-
-                                                if (foot is SlugcatPaw)
-                                                {
-                                                    nameOverride = "paw";
-                                                    operationNameOverride = "Install wooden paw";
-                                                    operationSubNameOverride = "(right paw)";
-                                                }
-
-                                                break;
-                                            }
-                                        }
-                                        break;
-                                }
-
-                                replacement = () => new RimWoodenFoot(inspectedCreatureState, operatedPart, nameOverride);
-
-                                medicalRequirments = [3, 2, 0];
-                                break;
-                            case "Install denture (jaw)":
-                                foreach (RimBodyPart part in inspectedState.bodyParts)
-                                {
-                                    if (part is Jaw jaw)
-                                    {
-                                        operatedPart = part;
-                                        break;
-                                    }
-                                }
-
-                                replacement = () => new RimDenture(inspectedCreatureState, operatedPart);
-
-                                medicalRequirments = [3, 2, 0];
-                                break;
-                        }
-
-                        if (operationNameOverride != "")
-                        {
-                            operationName = operationNameOverride;
-                        }
-                        if (operationSubNameOverride != "")
-                        {
-                            operationSubName = operationSubNameOverride;
-                        }
-
-                        inspectedState.operationsList.Add(new RimLimbReplacementOperation(operationName, operationSubName, operatedPart, medicalRequirments, requiredObject, replacement));
+                        return;
                     }
+
+                    string nameOverride = "";
+
+                    string operationNameOverride = "";
+                    string operationSubNameOverride = "";
+
+                    if (operationName.Contains("Install"))
+                    {
+                        if (operationName == "Install archotech")
+                        {
+                            medicalRequirments = [5, 2, 0];
+
+                            requiredObject = typeof(RimProsthetic);
+
+                            switch (operatedPart)
+                            {
+                                case Eye:
+                                    replacement = () => new RimArchotechEye(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Archotech eye";
+                                    break;
+                                case Shoulder:
+                                    replacement = () => new RimArchotechArm(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Archotech arm";
+                                    break;
+                                case Leg:
+                                    replacement = () => new RimArchotechLeg(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Archotech leg";
+                                    break;
+                            }
+                        }
+                        else if (operationName == "Install bionic")
+                        {
+                            medicalRequirments = [5, 2, 0];
+
+                            requiredObject = typeof(RimProsthetic);
+
+                            switch (operatedPart)
+                            {
+                                case Eye:
+                                    replacement = () => new RimBionicEye(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Bionic eye";
+                                    break;
+                                case Shoulder:
+                                    replacement = () => new RimBionicArm(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Bionic arm";
+                                    break;
+                                case Leg:
+                                    replacement = () => new RimBionicLeg(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Bionic leg";
+                                    break;
+                                case Spine:
+                                    replacement = () => new RimBionicSpine(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Bionic spine";
+                                    break;
+                                case Heart:
+                                    replacement = () => new RimBionicHeart(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Bionic heart";
+                                    break;
+                                case Stomach:
+                                    replacement = () => new RimBionicStomach(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Bionic stomach";
+                                    break;
+                                case Ear:
+                                    replacement = () => new RimBionicEar(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Bionic ear";
+                                    break;
+                                case Tongue:
+                                    replacement = () => new RimBionicTongue(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Bionic tongue";
+                                    break;
+                                case Jaw:
+                                    replacement = () => new RimBionicJaw(inspectedCreatureState, operatedPart);
+                                    requiredObjectName = "Bionic jaw";
+                                    break;
+                            }
+                        }
+                        else if (operationName == "Install peg leg")
+                        {
+                            medicalRequirments = [3, 2, 0];
+
+                            requiredObject = typeof(Spear);
+
+                            replacement = () => new RimPegLeg(inspectedCreatureState, operatedPart);
+                            requiredObjectName = "Spear";
+                        }
+                        else if (operationName == "Install wooden")
+                        {
+                            medicalRequirments = [3, 2, 0];
+
+                            if (operatedPart is SlugcatPaw)
+                            {
+                                nameOverride = "paw";
+                                operationNameOverride = "Install wooden paw";
+
+                                string partSubName = $" {char.ToLowerInvariant(operatedPart.subName[0])}{operatedPart.subName.Substring(1)}";
+
+                                operationSubNameOverride = $"({partSubName} paw)";
+                            }
+
+                            requiredObject = typeof(RimProsthetic);
+
+                            if (operatedPart is Hand)
+                            {
+                                replacement = () => new RimWoodenHand(inspectedCreatureState, operatedPart);
+                            }
+                            else
+                            {
+                                replacement = () => new RimWoodenFoot(inspectedCreatureState, operatedPart, nameOverride);
+                            }
+                        }
+                        else if (operationName == "Install denture")
+                        {
+                            medicalRequirments = [3, 2, 0];
+
+                            requiredObject = typeof(RimProsthetic);
+
+                            replacement = () => new RimDenture(inspectedCreatureState, operatedPart);
+                        }
+                        else if (operationName == "Install")
+                        {
+                            medicalRequirments = [8, 2, 0];
+
+                            requiredObject = typeof(RimProsthetic);
+
+                            requiredObjectName = operatedPart switch
+                            {
+                                Heart => "Heart",
+                                Lung => "Lung",
+                                Kidney => "Kidney",
+                                Liver => "Liver",
+                                _ => ""
+                            };
+                        } //Installing natural limbs
+                        else if (operationName == "Install prosthetic")
+                        {
+                            medicalRequirments = [4, 2, 0];
+
+                            requiredObject = typeof(RimProsthetic);
+
+                            replacement = () => new RimProstheticHeart(inspectedCreatureState, operatedPart);
+                            requiredObjectName = "Prosthetic heart";
+                        }
+                    }
+
+                    if (operationNameOverride != "")
+                    {
+                        operationName = operationNameOverride;
+                    }
+                    if (operationSubNameOverride != "")
+                    {
+                        operationSubName = operationSubNameOverride;
+                    }
+
+                    inspectedState.operationsList.Add(new RimLimbReplacementOperation(operationName, operationSubName, operatedPart, medicalRequirments, requiredObject, requiredObjectName, replacement));
 
                     isOperationListActive = false;
                     return;
@@ -1367,7 +1146,10 @@ public class HealthTab : HudPart
                         {
                             return;
                         }
-                        if (inspectedState.operationsList[operationNum].isSuspended)
+
+                        RimOperation operation = inspectedState.operationsList[operationNum];
+
+                        if (operation.isSuspended)
                         {
                             SetWarning("Operation is Suspended!");
                             return;
@@ -1559,8 +1341,8 @@ public class HealthTab : HudPart
                             }
                             else
                             {
-                                Debug.Log(all + affliction + " does not belong to any tendable check");
-                                RimWorldHealth.Logger.LogError(all + affliction + " does not belong to any tendable check");
+                                Debug.Log($"{all}ERROR! {affliction} does not belong to any tendable check!");
+                                RimWorldHealth.Logger.LogError($"{all}ERROR! {affliction} does not belong to any tendable check!");
                             }
                         }
                         else if (affliction is RimDisease disease && (disease.timeUntilTreatment <= 0 || !disease.isTended))
@@ -1632,6 +1414,37 @@ public class HealthTab : HudPart
             {
                 return;
             }
+
+            PhysicalObject requiredObject = null;
+
+            if (operation.requiredObject != null)
+            {
+                foreach (List<PhysicalObject> list in player.realizedCreature.room.physicalObjects)
+                {
+                    foreach (PhysicalObject physicalObject in list)
+                    {
+                        if (spearCheck(physicalObject) ||
+                            operation.requiredObject == typeof(RimProsthetic) && (physicalObject is not RimProsthetic prosthetic || prosthetic.Abstr.prostheticType != "AllProsthetic" && prosthetic.Abstr.prostheticType != operation.requiredObjectName))
+                        {
+                            continue;
+                        }
+
+                        if (!physicalObject.slatedForDeletetion && Custom.Dist(physicalObject.firstChunk.pos, inspectedCreatureState.creature.realizedCreature.firstChunk.pos) < 50f && (player.rippleLayer == physicalObject.abstractPhysicalObject.rippleLayer || player.rippleBothSides ||
+                            physicalObject.abstractPhysicalObject.rippleBothSides))
+                        {
+                            requiredObject = physicalObject;
+
+                            goto lookForMedicine;
+                        }
+                    }
+                }
+
+                SetWarning($"{operation.requiredObjectName} not found in the area!");
+
+                return;
+            }
+
+        lookForMedicine:
 
             if (operation.medicineQuality == -1)
             {
@@ -1737,6 +1550,8 @@ public class HealthTab : HudPart
             return;
 
         startOperating:
+
+            requiredObject?.Destroy();
 
             if (operation.name != "Anesthetize")
             {
@@ -1845,28 +1660,14 @@ public class HealthTab : HudPart
                     continue;
                 }
 
-                /*
-                bool alreadyExists = false;
-
-                foreach (RimOperation operation in inspectedState.operationsList)
-                {
-                    if (operation.name == possibleOperation)
-                    {
-                        alreadyExists = true;
-                        break;
-                    }
-                }
-
-                if (alreadyExists)
-                {
-                    continue;
-                }
-                */
-
                 Type partType = null;
                 Type operationType = null;
 
-                if (possibleOperation.Contains("Remove"))
+                if (possibleOperation == "Euthanize by Cut" || possibleOperation == "Anesthetize")
+                {
+                    addOperation(possibleOperation, null);
+                }
+                else if (possibleOperation.Contains("Remove"))
                 {
                     foreach (RimBodyPart part in inspectedState.bodyParts)
                     {
@@ -1949,7 +1750,7 @@ public class HealthTab : HudPart
                     {
                         foreach (PhysicalObject physicalObject in list)
                         {
-                            if ((physicalObject?.GetType() != typeof(Spear) || objectsInRoom.Contains("Spear") || physicalObject.abstractPhysicalObject is AbstractSpear spear && spear.hue != 0f) && (physicalObject is not RimProsthetic || objectsInRoom.Contains("AllProsthetic"))) //physicalObject.abstractPhysicalObject is AbstractSpear spear && !spear.explosive && !spear.electric && spear.Hue == null
+                            if ((objectsInRoom.Contains("Spear") || spearCheck(physicalObject)) && (physicalObject is not RimProsthetic || objectsInRoom.Contains("AllProsthetic"))) //physicalObject.abstractPhysicalObject is AbstractSpear spear && !spear.explosive && !spear.electric && spear.Hue == null
                             {
                                 continue;
                             }
@@ -1982,7 +1783,7 @@ public class HealthTab : HudPart
                     {
                         foreach (RimBodyPart part in inspectedState.bodyParts)
                         {
-                            if ((part is not Eye || !isProstheticInRoom("ArchotechEye")) && (part is not Arm || !isProstheticInRoom("ArchotechArm")) && (part is not Leg || !isProstheticInRoom("ArchotechLeg")))
+                            if ((part is not Eye || !isProstheticInRoom("Archotech eye")) && (part is not Shoulder || !isProstheticInRoom("Archotech arm")) && (part is not Leg || !isProstheticInRoom("Archotech leg")))
                             {
                                 continue;
                             }
@@ -1990,7 +1791,7 @@ public class HealthTab : HudPart
                             operationType = part switch
                             {
                                 Eye => typeof(RimArchotechEye),
-                                Arm => typeof(RimArchotechArm),
+                                Shoulder => typeof(RimArchotechArm),
                                 Leg => typeof(RimArchotechLeg),
                                 _ => null
                             };
@@ -2009,11 +1810,11 @@ public class HealthTab : HudPart
                     {
                         foreach (RimBodyPart part in inspectedState.bodyParts)
                         {
-                            if (installCount == 0 && (part is not Eye || !isProstheticInRoom("BionicEye")) && (part is not Arm || !isProstheticInRoom("BionicArm")) && (part is not Leg || !isProstheticInRoom("BionicLeg"))
-                                || installCount == 1 && (part is not Spine || !isProstheticInRoom("BionicSpine")) && (part is not Heart || !isProstheticInRoom("BionicHeart"))
-                                || installCount == 2 && (part is not Stomach || !isProstheticInRoom("BionicStomach"))
-                                || installCount == 3 && (part is not Ear || !isProstheticInRoom("BionicEar")) && (part is not Tongue || !isProstheticInRoom("BionicTongue"))
-                                || installCount == 4 && (part is not Jaw || !isProstheticInRoom("BionicJaw")))
+                            if (installCount == 0 && (part is not Eye || !isProstheticInRoom("Bionic eye")) && (part is not Shoulder || !isProstheticInRoom("Bionic arm")) && (part is not Leg || !isProstheticInRoom("Bionic leg"))
+                                || installCount == 1 && (part is not Spine || !isProstheticInRoom("Bionic spine")) && (part is not Heart || !isProstheticInRoom("Bionic heart"))
+                                || installCount == 2 && (part is not Stomach || !isProstheticInRoom("Bionic stomach"))
+                                || installCount == 3 && (part is not Ear || !isProstheticInRoom("Bionic ear")) && (part is not Tongue || !isProstheticInRoom("Bionic tongue"))
+                                || installCount == 4 && (part is not Jaw || !isProstheticInRoom("Bionic jaw")))
                             {
                                 continue;
                             }
@@ -2021,7 +1822,7 @@ public class HealthTab : HudPart
                             operationType = part switch
                             {
                                 Eye => typeof(RimBionicEye),
-                                Arm => typeof(RimBionicArm),
+                                Shoulder => typeof(RimBionicArm),
                                 Leg => typeof(RimBionicLeg),
                                 Spine => typeof(RimBionicSpine),
                                 Heart => typeof(RimBionicHeart),
@@ -2083,7 +1884,7 @@ public class HealthTab : HudPart
 
                             partType = part.GetType();
 
-                            string partName = " " + char.ToLowerInvariant(part.name[0]) + part.name.Substring(1);
+                            string partName = $" {char.ToLowerInvariant(part.name[0])}{part.name.Substring(1)}";
 
                             addOperation(possibleOperation + partName, part);
                         }
@@ -2127,7 +1928,7 @@ public class HealthTab : HudPart
                     {
                         foreach (RimBodyPart part in inspectedState.bodyParts)
                         {
-                            if (part is not Heart || !isProstheticInRoom("ProstheticHeart"))
+                            if (part is not Heart || !isProstheticInRoom("Prosthetic heart"))
                             {
                                 continue;
                             }
@@ -2155,7 +1956,7 @@ public class HealthTab : HudPart
 
             void addOperation(string possibleOperation, RimBodyPart part)
             {
-                OperationSelection operationSelection = new(this, possibleOperation, setSubName(part.subName, part.name), horizontal, vertical);
+                OperationSelection operationSelection = new(this, possibleOperation, part != null ? setSubName(part.subName, part.name) : "", horizontal, vertical, part);
 
                 vertical++;
                 operationListMaxVerticalLast = vertical;
@@ -2220,6 +2021,11 @@ public class HealthTab : HudPart
             {
                 return 2 + (numberOfOperations * 2);
             }    
+        }
+
+        bool spearCheck(PhysicalObject physicalObject)
+        {
+            return physicalObject?.GetType() != typeof(Spear) || (physicalObject as Spear).stuckInWall != null || physicalObject.abstractPhysicalObject is AbstractSpear spear && spear.hue != 0f;
         }
     }
 
@@ -2327,13 +2133,13 @@ public class HealthTab : HudPart
             #region AfflictionLabels
             if (afflictionsAboveLabel.isVisible)
             {
-                afflictionsAboveLabel.text = "Aflictions above: " + afflictionsAbove;
+                afflictionsAboveLabel.text = $"Aflictions above: {afflictionsAbove}";
                 afflictionsAboveLabel.alpha = SetTransparency();
             }
 
             if (afflictionsBelowLabel.isVisible)
             {
-                afflictionsBelowLabel.text = "Aflictions below: " + afflictionsBelow;
+                afflictionsBelowLabel.text = $"Aflictions below: {afflictionsBelow}";
                 afflictionsBelowLabel.alpha = SetTransparency();
             }
             #endregion
@@ -2342,7 +2148,7 @@ public class HealthTab : HudPart
             {
                 float bloodLoss = cycleLength * (1 - inspectedState.bloodLoss) / (inspectedState.bloodLossPerCycle / 100);
 
-                bloodLossPerCycle.text = "Bleeding: " + Mathf.Round(inspectedState.bloodLossPerCycle) + "%/c " + (bloodLoss > cycleLength ? "(no immediate danger)" : "(death in " + GetTimeString(bloodLoss) + ")");
+                bloodLossPerCycle.text = $"Bleeding: {Mathf.Round(inspectedState.bloodLossPerCycle)}%/c {(bloodLoss > cycleLength ? "(no immediate danger)" : "(death in ") + GetTimeString(bloodLoss)})";
                 bloodLossPerCycle.alpha = SetTransparency();
             }
 
@@ -2457,7 +2263,7 @@ public class HealthTab : HudPart
                     }
                     else
                     {
-                        capacityValues[i].text = Mathf.Round(value * 100) + "%";
+                        capacityValues[i].text = $"{Mathf.Round(value * 100)}%";
 
                         capacityValues[i].color = value switch
                         {
@@ -2466,7 +2272,7 @@ public class HealthTab : HudPart
                             >= 0.8f => Color.Lerp(Color.white, Color.black, 0.1f),
                             >= 0.4f => Color.Lerp(Color.white, Color.black, 0.4f),
                             >= 0.15f => Color.Lerp(Color.white, Color.black, 0.6f),
-                            >= 0.01f => Color.Lerp(Color.white, Color.black, 0.8f),
+                            > 0f => Color.Lerp(Color.white, Color.black, 0.8f),
                             _ => Color.red,
                         };
                     }
@@ -2515,7 +2321,7 @@ public class HealthTab : HudPart
 
                     if (inspectedState.operationsList[i].subName != "")
                     {
-                        text += " " + inspectedState.operationsList[i].subName;
+                        text += $" {inspectedState.operationsList[i].subName}";
                     }
 
                     operationNames[i].text = text;
@@ -2913,118 +2719,86 @@ public class HealthTab : HudPart
                     }
 
                     string operationName = "";
+                    RimBodyPart part = null;
 
                     foreach (OperationSelection operation in operationList)
                     {
                         if (operation.horizontal == operationListHorizontal && operation.vertical == operationListVertical)
                         {
                             operationName = operation.name;
+                            part = operation.part;
                             break;
                         }
                     }
 
-                    int medicalRequired = 0;
-                    int medicineAmount = 1;
-                    int medicineQuality = 0;
+                    int[] medicalInfo = [0, 1, 0]; //medicalRequired, medicineAmount, medicineQuality
 
-                    Type requiredObject = null;
-
-                    RimBodyPart operationPart = null;
+                    string requiredObject = "";
 
                     switch (operationName)
                     {
                         case "Install archotech":
-                            medicalRequired = 5;
-                            medicineAmount = 2;
+                            medicalInfo = [5, 2, 0];
+
+                            requiredObject = part switch
+                            {
+                                Eye => "Archotech eye",
+                                Shoulder => "Archotech arm",
+                                Leg => "Archotech leg",
+                                _ => ""
+                            };
+
                             break;
                         case "Install bionic":
-                            medicalRequired = 5;
-                            medicineAmount = 2;
+                            medicalInfo = [5, 2, 0];
+
+                            requiredObject = part switch
+                            {
+                                Eye => "Bionic eye",
+                                Shoulder => "Bionic arm",
+                                Leg => "Bionic leg",
+                                Spine => "Bionic spine",
+                                Heart => "Bionic heart",
+                                Stomach => "Bionic stomach",
+                                Ear => "Bionic ear",
+                                Tongue => "Bionic tongue",
+                                Jaw => "Bionic jaw",
+                                _ => ""
+                            };
+
                             break;
                         case "Install peg leg":
-                            medicalRequired = 3;
-                            medicineAmount = 2;
+                            medicalInfo = [3, 2, 0];
 
-                            requiredObject = typeof(Spear);
+                            requiredObject = "Spear";
                             break;
                         case "Install wooden":
-                            medicalRequired = 3;
-                            medicineAmount = 2;
+                            medicalInfo = [3, 2, 0];
                             break;
                         case "Install denture":
-                            medicalRequired = 3;
-                            medicineAmount = 2;
+                            medicalInfo = [3, 2, 0];
                             break;
                         case "Install":
-                            medicalRequired = 8;
-                            medicineAmount = 2;
+                            medicalInfo = [8, 2, 0];
+
+                            requiredObject = part switch
+                            {
+                                Heart => "Heart",
+                                Lung => "Lung",
+                                Kidney => "Kidney",
+                                Liver => "Liver",
+                                _ => ""
+                            };
+
                             break;
                         case "Install prosthetic":
-                            medicalRequired = 4;
-                            medicineAmount = 2;
+                            medicalInfo = [4, 2, 0];
+
+                            requiredObject = "Prosthetic heart";
                             break;
                     }
 
-                    if (medicalRequired != 0)
-                    {
-                        healthTabInfos[0].name.text = "Requires: ";
-                        healthTabInfos[0].nameStatus.text = "Medical " + medicalRequired;
-
-                        healthTabInfos[0].colouredName.text = "Ingredients: ";
-
-                        healthTabInfos[0].description.text = "  " + medicineAmount + "x ";
-                        healthTabInfos[0].description.text += medicineQuality switch
-                        {
-                            0 => "Any Medicine",
-                            1 => "Regular or better medicine",
-                            _ => "Glitterworld Medicine"
-                        };
-
-                        if (requiredObject != null)
-                        {
-                            healthTabInfos[0].description.text += "\n  1x " + requiredObject.ToString();
-                        }
-
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if (part == operationPart && part.isBionic && part.afflictions.Count > 0 && part.afflictions[0] is RimArtificialPartBase artificialPart)
-                            {
-                                healthTabInfos[0].colouredName2.text = "Replaces: " + artificialPart.name;
-                                break;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        healthTabInfos[0].name.text = "Ingredients: ";
-                        healthTabInfos[0].nameStatus.text = "";
-
-                        healthTabInfos[0].colouredName.text = "";
-
-                        healthTabInfos[0].description.text = "  " + medicineAmount + "x ";
-                        healthTabInfos[0].description.text += medicineQuality switch
-                        {
-                            0 => "Any Medicine",
-                            1 => "Regular or better medicine",
-                            _ => "Glitterworld Medicine"
-                        };
-
-                        if (requiredObject != null)
-                        {
-                            healthTabInfos[0].description.text += "\n  1x " + requiredObject.ToString();
-                        }
-
-                        healthTabInfos[0].colouredName2.text = "";
-
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if (part == operationPart && part.isBionic && part.afflictions.Count > 0 && part.afflictions[0] is RimArtificialPartBase artificialPart)
-                            {
-                                healthTabInfos[0].colouredName2.text = "Replaces: " + artificialPart.name;
-                                break;
-                            }
-                        }
-                    }
+                    setInfo(medicalInfo, requiredObject);
                 }
                 else if (selectedHorizontal == 1)
                 {
@@ -3055,34 +2829,28 @@ public class HealthTab : HudPart
 
                     RimOperation operation = inspectedState.operationsList[selectedVertical - 2];
 
-                    if (operation.medicalRequired != 0)
+                    string requiredObject = "";
+
+                    if (operation.requiredObjectName != "")
+                    {
+                        requiredObject = operation.requiredObjectName;
+                    }
+                    else if (operation.requiredObject != null)
+                    {
+                        requiredObject = operation.requiredObject.ToString();
+                    }
+
+                    setInfo([operation.medicalRequired, operation.medicineAmount, operation.medicineQuality], requiredObject, operation.part);
+                }
+
+                void setInfo(int[] medicalInfo, string requiredObject, RimBodyPart operationPart = null)
+                {
+                    if (medicalInfo[0] != 0)
                     {
                         healthTabInfos[0].name.text = "Requires: ";
-                        healthTabInfos[0].nameStatus.text = "Medical " + operation.medicalRequired;
+                        healthTabInfos[0].nameStatus.text = $"Medical {medicalInfo[0]}";
 
                         healthTabInfos[0].colouredName.text = "Ingredients: ";
-
-                        healthTabInfos[0].description.text = "  " + operation.medicineAmount + "x ";
-                        healthTabInfos[0].description.text += operation.medicineQuality switch
-                        {
-                            0 => "Any Medicine",
-                            1 => "Regular or better medicine",
-                            _ => "Glitterworld Medicine"
-                        };
-
-                        if (operation.requiredObject != null)
-                        {
-                            healthTabInfos[0].description.text += "\n  1x " + operation.requiredObject.ToString();
-                        }
-
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if (part == operation.part && part.isBionic && part.afflictions.Count > 0 && part.afflictions[0] is RimArtificialPartBase artificialPart)
-                            {
-                                healthTabInfos[0].colouredName2.text = "Replaces: " + artificialPart.name;
-                                break;
-                            }
-                        }
                     }
                     else
                     {
@@ -3090,29 +2858,29 @@ public class HealthTab : HudPart
                         healthTabInfos[0].nameStatus.text = "";
 
                         healthTabInfos[0].colouredName.text = "";
+                    }
 
-                        healthTabInfos[0].description.text = "  " + operation.medicineAmount + "x ";
-                        healthTabInfos[0].description.text += operation.medicineQuality switch
+                    healthTabInfos[0].description.text = $"  {medicalInfo[1]}x ";
+                    healthTabInfos[0].description.text += medicalInfo[2] switch
+                    {
+                        0 => "Any Medicine",
+                        1 => "Industrial or better medicine",
+                        _ => "Glitterworld Medicine"
+                    };
+
+                    if (requiredObject != "")
+                    {
+                        healthTabInfos[0].description.text += $"\n  1x {requiredObject}";
+                    }
+
+                    healthTabInfos[0].colouredName2.text = "";
+
+                    foreach (RimBodyPart part in inspectedState.bodyParts)
+                    {
+                        if (part == operationPart && part.isBionic && part.afflictions.Count > 0 && part.afflictions[0] is RimArtificialPartBase artificialPart)
                         {
-                            0 => "Any Medicine",
-                            1 => "Regular or better medicine",
-                            _ => "Glitterworld Medicine"
-                        };
-
-                        if (operation.requiredObject != null)
-                        {
-                            healthTabInfos[0].description.text += "\n  1x " + operation.requiredObject.ToString();
-                        }
-
-                        healthTabInfos[0].colouredName2.text = "";
-
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if (part == operation.part && part.isBionic && part.afflictions.Count > 0 && part.afflictions[0] is RimArtificialPartBase artificialPart)
-                            {
-                                healthTabInfos[0].colouredName2.text = "Replaces: " + artificialPart.name;
-                                break;
-                            }
+                            healthTabInfos[0].colouredName2.text = $"Replaces: {artificialPart.name}";
+                            break;
                         }
                     }
                 }
@@ -3139,7 +2907,7 @@ public class HealthTab : HudPart
                 if (healthTabInfos.Count > 0)
                 {
                     healthTabInfos[0].name.text = "Pain: ";
-                    healthTabInfos[0].nameStatus.text = Mathf.Clamp(Mathf.Round((!inspectedCreatureState.dead ? inspectedState.pain : 0) * 100), 0, 100) + "%";
+                    healthTabInfos[0].nameStatus.text = $"{Mathf.Clamp(Mathf.Round((!inspectedCreatureState.dead ? inspectedState.pain : 0) * 100), 0, 100)}%";
 
                     healthTabInfos[0].description.text = "";
 
@@ -3162,9 +2930,7 @@ public class HealthTab : HudPart
                 }
 
                 string stringValue = capacityValueNamesNames[selectedVertical - 1];
-                string description = "\n" +
-                    "\n" +
-                    "Affected by:\n";
+                string description = "\n\nAffected by:\n";
 
                 bool isCapacityAffected = false;
 
@@ -3178,32 +2944,32 @@ public class HealthTab : HudPart
                         if (inspectedState.consciousnessSource != null && inspectedState.consciousnessSource.efficiency != 1)
                         {
                             isCapacityAffected = true;
-                            description += "  " + inspectedState.consciousnessSource.name + ": " + Mathf.Round(inspectedState.consciousnessSource.health) + " / " + inspectedState.consciousnessSource.maxHealth + "\n";
+                            description += $"  {inspectedState.consciousnessSource.name}: {Mathf.Round(inspectedState.consciousnessSource.health)} / {inspectedState.consciousnessSource.maxHealth}\n";
                         }
                         if (inspectedState.bloodLoss >= 0.15f)
                         {
                             isCapacityAffected = true;
-                            description += "  " + healthTabWholeBody.bloodLossName.text + "\n";
+                            description += $"  {healthTabWholeBody.bloodLossName.text}\n";
                         }
                         if (inspectedState.pain > 0.1f)
                         {
                             isCapacityAffected = true;
-                            description += "  Pain " + Mathf.Round(inspectedState.pain * 100) + "%\n";
+                            description += $"  Pain {Mathf.Round(inspectedState.pain * 100)}%\n";
                         }
                         if (inspectedState.bloodPumping < 1f)
                         {
                             isCapacityAffected = true;
-                            description += "  Blood pumping " + Mathf.Round(inspectedState.bloodPumping * 100) + "%\n";
+                            description += $"  Blood pumping {Mathf.Round(inspectedState.bloodPumping * 100)}%\n";
                         }
                         if (inspectedState.breathing < 1f)
                         {
                             isCapacityAffected = true;
-                            description += "  Breathing " + Mathf.Round(inspectedState.breathing * 100) + "%\n";
+                            description += $"  Breathing {Mathf.Round(inspectedState.breathing * 100)}%\n";
                         }
                         if (inspectedState.bloodFiltration < 1f)
                         {
                             isCapacityAffected = true;
-                            description += "  Blood filtration " + Mathf.Round(inspectedState.bloodFiltration * 100) + "%\n";
+                            description += $"  Blood filtration {Mathf.Round(inspectedState.bloodFiltration * 100)}%\n";
                         }
 
                         break;
@@ -3214,17 +2980,17 @@ public class HealthTab : HudPart
                             if (inspectedState.consciousness < 1f)
                             {
                                 isCapacityAffected = true;
-                                description += "  Consciousness " + Mathf.Round(inspectedState.consciousness * 100) + "%\n";
+                                description += $"  Consciousness {Mathf.Round(inspectedState.consciousness * 100)}%\n";
                             }
                             if (inspectedState.bloodPumping < 1f)
                             {
                                 isCapacityAffected = true;
-                                description += "  Blood pumping " + Mathf.Round(inspectedState.bloodPumping * 100) + "%\n";
+                                description += $"  Blood pumping {Mathf.Round(inspectedState.bloodPumping * 100)}%\n";
                             }
                             if (inspectedState.breathing < 1f)
                             {
                                 isCapacityAffected = true;
-                                description += "  Breathing " + Mathf.Round(inspectedState.breathing * 100) + "%\n";
+                                description += $"  Breathing {Mathf.Round(inspectedState.breathing * 100)}%\n";
                             }
 
                             foreach (RimBodyPart part in inspectedState.movingBP)
@@ -3252,7 +3018,7 @@ public class HealthTab : HudPart
                             if (inspectedState.consciousness < 1f)
                             {
                                 isCapacityAffected = true;
-                                description += "  Consciousness " + Mathf.Round(inspectedState.consciousness * 100) + "%\n";
+                                description += $"  Consciousness {Mathf.Round(inspectedState.consciousness * 100)}%\n";
                             }
 
                             foreach (RimBodyPart part in inspectedState.manipulationBP)
@@ -3280,14 +3046,14 @@ public class HealthTab : HudPart
                             if (inspectedCreatureState.creature.realizedCreature is Player player && player.SlugCatClass.value == "Spear")
                             {
                                 isCapacityAffected = true;
-                                description += "  Lack of Mouth";
+                                description += "  Lack of Mouth\n";
                                 break;
                             }
 
                             if (inspectedState.consciousness < 1f)
                             {
                                 isCapacityAffected = true;
-                                description += "  Consciousness " + Mathf.Round(inspectedState.consciousness * 100) + "%\n";
+                                description += $"  Consciousness {Mathf.Round(inspectedState.consciousness * 100)}%\n";
                             }
 
                             foreach (RimBodyPart part in inspectedState.talkingBP)
@@ -3323,7 +3089,7 @@ public class HealthTab : HudPart
                             if (inspectedState.consciousness < 1f)
                             {
                                 isCapacityAffected = true;
-                                description += "  Consciousness " + Mathf.Round(inspectedState.consciousness * 100) + "%\n";
+                                description += $"  Consciousness {Mathf.Round(inspectedState.consciousness * 100)}%\n";
                             }
 
                             foreach (RimBodyPart part in inspectedState.eatingBP)
@@ -3439,7 +3205,7 @@ public class HealthTab : HudPart
 
                 if (healthTabInfos.Count > 0)
                 {
-                    healthTabInfos[0].name.text = capacityValueNamesNames[selectedVertical - 1] + ": ";
+                    healthTabInfos[0].name.text = $"{capacityValueNamesNames[selectedVertical - 1]}: ";
                     healthTabInfos[0].nameStatus.text = stringValue;
 
                     healthTabInfos[0].description.text = description;
@@ -3463,13 +3229,13 @@ public class HealthTab : HudPart
 
                                 isCapacityAffected = true;
 
-                                string text = "  " + disease.name;
+                                string text = $"  {disease.name}";
 
                                 description += disease.severity switch
                                 {
-                                    < fluMajor => text + " (minor)\n",
-                                    < fluExtreme => text + " (major)\n",
-                                    _ => text + " (extreme)\n"
+                                    < fluMajor => $"{text} (minor)\n",
+                                    < fluExtreme => $"{text} (major)\n",
+                                    _ => $"{text} (extreme)\n"
                                 };
 
                                 continue;
@@ -3489,20 +3255,20 @@ public class HealthTab : HudPart
                                     }
 
                                     isCapacityAffected = true;
-                                    description += "  " + disease.name + " (extreme)\n";
+                                    description += $"  {disease.name} (extreme)\n";
                                 }
                                 else
                                 {
                                     isCapacityAffected = true;
-                                    description += "  " + disease.name + " (extreme)\n";
+                                    description += $"  {disease.name} (extreme)\n";
                                 }
 
                                 continue;
                             }
                             else
                             {
-                                Debug.Log(all + affliction + " is not a valid type of disease");
-                                RimWorldHealth.Logger.LogError(all + affliction + " is not a valid type of disease");
+                                Debug.Log($"{all}ERROR! {affliction} is not a valid type of disease!");
+                                RimWorldHealth.Logger.LogError($"{all}ERROR! {affliction} is not a valid type of disease!");
                                 continue;
                             }
                         }
@@ -3588,19 +3354,12 @@ public class HealthTab : HudPart
                                     }
 
                                     isCapacityAffected = true;
-                                    description += "Anesthetic (wearing off, ";
-                                    description += GetTimeString(ailment.amount / (40 * 60), true) + ")";
+                                    description += $"  Anesthetic (wearing off, {GetTimeString(ailment.amount / (40 * 60), true)})";
                                 }
                                 else if (ailment.amount < ailment.lastAmount - (CycleLength() * 0.25f))
                                 {
-                                    if (stringValue == "Moving")
-                                    {
-                                        continue;
-                                    }
-
                                     isCapacityAffected = true;
-                                    description += "Anesthetic (woozy, ";
-                                    description += GetTimeString(ailment.amount / (40 * 60), true) + ")";
+                                    description += $"  Anesthetic (woozy, {GetTimeString(ailment.amount / (40 * 60), true)})";
                                 }
                                 else
                                 {
@@ -3610,16 +3369,15 @@ public class HealthTab : HudPart
                                     }
 
                                     isCapacityAffected = true;
-                                    description += "Anesthetic (sedated, ";
-                                    description += GetTimeString(ailment.amount / (40 * 60), true) + ")";
+                                    description += $"  Anesthetic (sedated, {GetTimeString(ailment.amount / (40 * 60), true)})";
                                 }
                                 continue;
                             }
                         }
                         else
                         {
-                            Debug.Log(all + affliction + " is not a valid type of affliction");
-                            RimWorldHealth.Logger.LogError(all + affliction + " is not a valid type of affliction");
+                            Debug.Log($"{all}ERROR! {affliction} is not a valid type of affliction!");
+                            RimWorldHealth.Logger.LogError($"{all}ERROR! {affliction} is not a valid type of affliction!");
                             continue;
                         }
                     }
@@ -3632,12 +3390,12 @@ public class HealthTab : HudPart
                     if (part.isBionic && part.afflictions.Count > 0 && part.afflictions[0] is RimArtificialPartBase partBase && partBase.efficiency != 1)
                     {
                         isCapacityAffected = true;
-                        description += "  " + partBase.name + "\n";
+                        description += $"  {partBase.name}\n";
                     }
                     if (part.health < part.maxHealth)
                     {
                         isCapacityAffected = true;
-                        description += "  " + part.name + ": " + Mathf.Round(part.health) + " / " + part.maxHealth + "\n";
+                        description += $"  {part.name}: {Mathf.Round(part.health)} / {part.maxHealth}\n";
                     }
                 }
             }
@@ -3660,7 +3418,7 @@ public class HealthTab : HudPart
             if (healthTabWholeBody.bloodLossVisible && selectedVertical == 0)
             {
                 healthTabInfos[0].name.text = healthTabWholeBody.bloodLossName.text + ": ";
-                healthTabInfos[0].nameStatus.text = Mathf.Round(inspectedState.bloodLoss * 100) + "%";
+                healthTabInfos[0].nameStatus.text = $"{Mathf.Round(inspectedState.bloodLoss * 100)}%";
 
                 healthTabInfos[0].description.text = "A reduction in the normal blood volume.\n" +
                     "Minor blood loss has relatively mild\n" +
@@ -3701,7 +3459,7 @@ public class HealthTab : HudPart
                 {
                     healthTabInfos[0].name.text += ": ";
 
-                    healthTabInfos[0].nameStatus.text = Mathf.Clamp(Mathf.Round(disease.severity * 1000) / 10, 0, 100) + "%";
+                    healthTabInfos[0].nameStatus.text = $"{Mathf.Clamp(Mathf.Round(disease.severity * 1000) / 10, 0, 100)}%";
 
                     if (disease is RimFlu)
                     {
@@ -3735,7 +3493,7 @@ public class HealthTab : HudPart
 
                             healthTabInfos[0].description.text = "The amount of oxygen in a creature's lungs.";
 
-                            healthTabInfos[0].nameStatus.text = Mathf.Round(ailment.amount * 100) + "%";
+                            healthTabInfos[0].nameStatus.text = $"{Mathf.Round(ailment.amount * 100)}%";
                             break;
                         case RimHypothermia:
                             healthTabInfos[0].name.text += ": ";
@@ -3760,7 +3518,7 @@ public class HealthTab : HudPart
                                     "  - Pain: +30%"
                             };
 
-                            healthTabInfos[0].nameStatus.text = Mathf.Round(ailment.amount * 100) + "%";
+                            healthTabInfos[0].nameStatus.text = $"{Mathf.Round(ailment.amount * 100)}%";
                             break;
                         case RimToxicBuildup:
                             healthTabInfos[0].name.text += ": ";
@@ -3789,7 +3547,7 @@ public class HealthTab : HudPart
                                     "  - Consciousness: -25%"
                             };
 
-                            healthTabInfos[0].nameStatus.text = Mathf.Round(ailment.amount * 100) + "%";
+                            healthTabInfos[0].nameStatus.text = $"{Mathf.Round(ailment.amount * 100)}%";
                             break;
                         case RimAnesthetic:
                             healthTabInfos[0].description.text = "Sleep drugs in the bloodstream.\n" +
@@ -3846,15 +3604,15 @@ public class HealthTab : HudPart
             {
                 name = char.ToLowerInvariant(name[0]) + name.Substring(1);
 
-                name = healthTabBodyParts[selectedBodyPart].bodyPart.subName + " " + name;
+                name = $"{healthTabBodyParts[selectedBodyPart].bodyPart.subName} {name}";
             }
 
-            healthTabInfos[0].name.text = name + ": ";
-            healthTabInfos[0].nameStatus.text = Mathf.Round(healthTabBodyParts[selectedBodyPart].bodyPart.health) + " / " + healthTabBodyParts[selectedBodyPart].bodyPart.maxHealth;
+            healthTabInfos[0].name.text = $"{name}: ";
+            healthTabInfos[0].nameStatus.text = $"{Mathf.Round(healthTabBodyParts[selectedBodyPart].bodyPart.health)} / {healthTabBodyParts[selectedBodyPart].bodyPart.maxHealth}";
 
             float efficiency = Mathf.Round(healthTabBodyParts[selectedBodyPart].bodyPart.efficiency * 100);
 
-            healthTabInfos[0].description.text = "Efficiency: " + ((efficiency < 1 && efficiency > 0) ? 1 : efficiency) + "%";
+            healthTabInfos[0].description.text = $"Efficiency: {((efficiency < 1 && efficiency > 0) ? 1 : efficiency)}%";
 
             bool isCombined = false;
 
@@ -3914,7 +3672,7 @@ public class HealthTab : HudPart
                     {
                         healthTabInfos[j].name.text = combinedInjury.healingDifficulty.name + (combinedInjury.attackName != "" ? " (" + combinedInjury.attackName + ")" : "");
 
-                        healthTabInfos[j].nameStatus.text = " : " + (Mathf.Round(combinedInjury.damage * 10) / 10).ToString();
+                        healthTabInfos[j].nameStatus.text = $" : {Mathf.Round(combinedInjury.damage * 10) / 10}";
 
                         string description = "";
 
@@ -3924,9 +3682,7 @@ public class HealthTab : HudPart
 
                             if (combinedInjury.isBleeding)
                             {
-                                description += "  - Bleeding: ";
-                                description += bleeding.ToString();
-                                description += "%/c";
+                                description += $"  - Bleeding: {bleeding}%/c";
                             }
 
                             float pain = Mathf.Round(combinedInjury.damage * combinedInjury.healingDifficulty.pain / inspectedState.bodySizeFactor);
@@ -3938,9 +3694,7 @@ public class HealthTab : HudPart
                                     description += "\n";
                                 }
 
-                                description += "  - Pain: +";
-                                description += pain.ToString();
-                                description += "%";
+                                description += $"  - Pain: +{pain}%";
                             }
 
                             if (!combinedInjury.isTended)
@@ -3972,7 +3726,7 @@ public class HealthTab : HudPart
                                     description += combinedInjury.healingDifficulty.treated;
                                 }
 
-                                description += " (quality " + (Mathf.Round(combinedInjury.tendQuality * 1000) / 10) + "%)";
+                                description += $" (quality {Mathf.Round(combinedInjury.tendQuality * 1000) / 10}%)";
                             }
                         }
 
@@ -4026,7 +3780,7 @@ public class HealthTab : HudPart
 
                         if (injury.isBleeding)
                         {
-                            description += "  - Bleeding: " + bleeding.ToString() + "%/c";
+                            description += $"  - Bleeding: {bleeding}%/c";
                         }
 
                         float pain = Mathf.Round(injury.part.maxHealth * 2 * injury.healingDifficulty.pain / inspectedState.bodySizeFactor);
@@ -4038,7 +3792,7 @@ public class HealthTab : HudPart
                                 description += "\n";
                             }
 
-                            description += "  - Pain: +" + pain.ToString() + "%";
+                            description += $"  - Pain: +{pain}%";
                         }
 
                         if (description != "")
@@ -4055,7 +3809,7 @@ public class HealthTab : HudPart
                 {
                     healthTabInfos[1].name.text = ScarName(scar);
 
-                    healthTabInfos[1].nameStatus.text = " : " + (Mathf.Round(scar.damage * 10) / 10).ToString();
+                    healthTabInfos[1].nameStatus.text = $" : {Mathf.Round(scar.damage * 10) / 10}";
 
                     string description = "";
 
@@ -4084,7 +3838,7 @@ public class HealthTab : HudPart
                 else
                 {
                     healthTabInfos[1].name.text = injury.healingDifficulty.name + (injury.attackName != "" ? " (" + injury.attackName + ")" : "");
-                    healthTabInfos[1].nameStatus.text = " : " + (Mathf.Round(injury.damage * 10) / 10).ToString();
+                    healthTabInfos[1].nameStatus.text = $" : {Mathf.Round(injury.damage * 10) / 10}";
 
                     string description = "";
 
@@ -4094,7 +3848,7 @@ public class HealthTab : HudPart
 
                         if (injury.isBleeding)
                         {
-                            description += "  - Bleeding: " + bleeding.ToString() + "%/c";
+                            description += $"  - Bleeding: {bleeding}%/c";
                         }
 
                         float pain = Mathf.Round(injury.damage * injury.healingDifficulty.pain / inspectedState.bodySizeFactor);
@@ -4106,7 +3860,7 @@ public class HealthTab : HudPart
                                 description += "\n";
                             }
 
-                            description += "  - Pain: +" + pain.ToString() + "%";
+                            description += $"  - Pain: +{pain}%";
                         }
 
                         if (!injury.isTended)
@@ -4138,7 +3892,7 @@ public class HealthTab : HudPart
                                 description += injury.healingDifficulty.treated;
                             }
 
-                            description += " (quality " + (Mathf.Round(injury.tendQuality * 1000) / 10) + "%)";
+                            description += $" (quality {Mathf.Round(injury.tendQuality * 1000) / 10}%)";
                         }
                     }
 
@@ -4147,7 +3901,7 @@ public class HealthTab : HudPart
             }
             else if (affliction is RimDisease disease)
             {
-                healthTabInfos[1].nameStatus.text = " : " + (Mathf.Round(disease.severity * 1000) / 10) + "%";
+                healthTabInfos[1].nameStatus.text = $" : {Mathf.Round(disease.severity * 1000) / 10}%";
 
                 if (disease is RimInfection)
                 {
@@ -4206,21 +3960,21 @@ public class HealthTab : HudPart
             }
             else
             {
-                healthTabInfos[index].description.text += "Tend quality: " + (Mathf.Round(disease.tendQuality * 1000) / 10) + "%\n";
+                healthTabInfos[index].description.text += $"Tend quality: {Mathf.Round(disease.tendQuality * 1000) / 10}%\n";
 
                 if (disease.timeUntilTreatment < 0)
                 {
-                    healthTabInfos[index].description.text += "Needs tending now\n"; ;
+                    healthTabInfos[index].description.text += "Needs tending now\n";
                 }
                 else
                 {
-                    healthTabInfos[index].description.text += "Can be tended in " + GetTimeString(disease.timeUntilTreatment) + "\n";
+                    healthTabInfos[index].description.text += $"Can be tended in {GetTimeString(disease.timeUntilTreatment)}\n";
                 }
 
-                healthTabInfos[index].description.text += "Tending expires in " + GetTimeString(disease.timeUntilTreatment + 3) + "\n";
+                healthTabInfos[index].description.text += $"Tending expires in {GetTimeString(disease.timeUntilTreatment + 3)}\n";
             }
 
-            healthTabInfos[index].description.text += "Immunity: " + Mathf.Clamp(Mathf.Round(disease.immunity * 1000) / 10, 0, 100) + "%";
+            healthTabInfos[index].description.text += $"Immunity: {Mathf.Clamp(Mathf.Round(disease.immunity * 1000) / 10, 0, 100)}%";
         }
     }
 
@@ -4770,7 +4524,7 @@ public class HealthTabBodyPart
         {
             name = char.ToLowerInvariant(name[0]) + name.Substring(1);
 
-            name = bodyPart.subName + " " + name;
+            name = $"{bodyPart.subName} {name}";
         }
         bodyPartName = new(Custom.GetFont(), name)
         {
@@ -5133,7 +4887,6 @@ public class HealthTabBodyPart
             afflictionVisual.ClearSprites();
         }
 
-        /*
         afflictionVisuals.Clear();
 
         combinedAfflictions.Clear();
@@ -5141,7 +4894,6 @@ public class HealthTabBodyPart
 
         allAfflictions.Clear();
         allAfflictionsHeight.Clear();
-        */
 
         bodyPart = null;
     }
@@ -5571,8 +5323,8 @@ public class HealthTabWholeBody
             afflictionVisual.ClearSprites();
         }
 
-        //afflictionVisuals.Clear();
-        //afflictionsHeight.Clear();
+        afflictionVisuals.Clear();
+        afflictionsHeight.Clear();
     }
 
     public float GetPivotOffset(int afflictionNumber, bool top)
@@ -6028,21 +5780,23 @@ public class HealthTabInfo
 
 public class OperationSelection
 {
-    public OperationSelection(HealthTab owner, string operationName, string operationSubName, int horizontal, int vertical, string nameOverride = "")
+    public OperationSelection(HealthTab owner, string operationName, string operationSubName, int horizontal, int vertical, RimBodyPart part = null)
     {
         this.owner = owner;
 
         this.horizontal = horizontal;
         this.vertical = vertical;
 
+        this.part = part;
+
         name = operationName;
         subName = operationSubName;
 
-        string nameForLabel = nameOverride == "" ? name : nameOverride;
+        string nameForLabel = name;
 
-        if (nameOverride == "" && subName != "")
+        if (subName != "")
         {
-            nameForLabel += " " + subName;
+            nameForLabel += $" {subName}";
         }
 
         #region backgrounds
@@ -6148,6 +5902,8 @@ public class OperationSelection
         icon.RemoveFromContainer();
 
         operation = null;
+
+        part = null;
     }
 
     #region Values
@@ -6167,6 +5923,8 @@ public class OperationSelection
 
     public string name = "";
     public string subName = "";
+
+    public RimBodyPart part;
 
     public bool slatedForDeletion = false;
     #endregion
