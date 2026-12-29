@@ -22,5 +22,10 @@ public class RimOperation(string name, string subName, RimBodyPart part, int[] m
 
 public class RimLimbReplacementOperation(string name, string subName, RimBodyPart part, int[] medicalRequirments, Type requiredObject = null, string requiredObjectName = "", Func<RimArtificialPartBase> replacement = null) : RimOperation(name, subName, part, medicalRequirments, requiredObject, requiredObjectName)
 {
-    public Func<RimArtificialPartBase> replacement = replacement;
+    public Func<RimArtificialPartBase> replacement = replacement; //function that holds the artificial part affliction that will be applied to the body part. If empty, no affliction will be added but the part will still be fully healed.
+}
+
+public class RimRemoveOperation(string name, string subName, RimBodyPart part, int[] medicalRequirments, Type requiredObject = null, string requiredObjectName = "", string removedObject = null) : RimOperation(name, subName, part, medicalRequirments, requiredObject, requiredObjectName)
+{
+    public string removedObject = removedObject; //Name for the RimProsthetic object this will create. Can also be "Spear" for the Spear to be created.
 }

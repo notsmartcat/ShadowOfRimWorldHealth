@@ -2007,9 +2007,39 @@ public class RimHealthState
         }
     }
 
-    public static void SurgicallyRemove(CreatureState self, RimState state, RimBodyPart part)
+    public static void SurgicallyRemove(CreatureState self, RimState state, RimBodyPart part, bool stopBleeding, string removedObject)
     {
         DestroyBodyPart(self, state, new RimSurgicalCut(), part, "", "", null);
+
+        if (stopBleeding)
+        {
+            (part.afflictions[0] as RimDestroyed).isBleeding = false;
+            (part.afflictions[0] as RimDestroyed).isFresh = false;
+        }
+
+        if (removedObject == "")
+        {
+            return;
+        }
+
+        Creature creature = self.creature.realizedCreature;
+
+        if (removedObject == "Spear")
+        {
+            AbstractSpear abstractSpear = new(creature.room.world, null, creature.room.GetWorldCoordinate(creature.mainBodyChunk.pos), creature.room.game.GetNewID(), false);
+            creature.room.abstractRoom.AddEntity(abstractSpear);
+            abstractSpear.pos = creature.abstractCreature.pos;
+            abstractSpear.RealizeInRoom();
+            return;
+        }
+
+        RimProstheticAbstract prosthetic = new(creature.room.world, creature.room.GetWorldCoordinate(creature.mainBodyChunk.pos), creature.room.game.GetNewID())
+        {
+            prostheticType = removedObject
+        };
+
+        creature.room.abstractRoom.AddEntity(prosthetic);
+        prosthetic.RealizeInRoom();
     }
     public static void SurgicallyAttach(CreatureState self, RimState state, RimLimbReplacementOperation limbReplacement)
     {
@@ -2053,34 +2083,76 @@ public class RimHealthState
         for (int j = 1; j < subParts.Count; j++)
         {
             subParts[j].afflictions.Clear();
-            subParts[j].afflictions.Add(new RimDestroyed(self, subParts[j], 0, new RimSurgicalCut(), "", ""));
 
-            subParts[j].health = 0;
-            subParts[j].efficiency = 0;
-
-            if (subParts[j].deathEffect == "Death" || subParts[j].deathEffect == "Decapitation")
+            if (limbReplacement.replacement != null)
             {
-                Kill(self);
+                subParts[j].afflictions.Add(new RimDestroyed(self, subParts[j], 0, new RimSurgicalCut(), "", ""));
+
+                subParts[j].health = 0;
+                subParts[j].efficiency = 0;
+            }
+            else
+            {
+                subParts[j].health = 1;
+                subParts[j].efficiency = 1;
             }
         }
 
-        focusedBodyPart.health = 0;
-        focusedBodyPart.efficiency = 0;
-
-        if (focusedBodyPart.deathEffect == "Death" || focusedBodyPart.deathEffect == "Decapitation")
+        foreach (RimAffliction affliction in focusedBodyPart.afflictions)
         {
-            Kill(self);
+            if (affliction is RimArtificialPartBase artificialPartBase)
+            {
+                string removedObject = "";
+
+                if (affliction is RimPegLeg)
+                {
+                    removedObject = "Spear";
+                }
+                else if (affliction is not RimDenture && affliction is not RimWoodenFoot && affliction is not RimWoodenHand)
+                {
+                    removedObject = artificialPartBase.name;
+                }
+
+                if (removedObject == "")
+                {
+                    continue;
+                }
+
+                Creature creature = self.creature.realizedCreature;
+
+                if (removedObject == "Spear")
+                {
+                    AbstractSpear abstractSpear = new(creature.room.world, null, creature.room.GetWorldCoordinate(creature.mainBodyChunk.pos), creature.room.game.GetNewID(), false);
+                    creature.room.abstractRoom.AddEntity(abstractSpear);
+                    abstractSpear.pos = creature.abstractCreature.pos;
+                    abstractSpear.RealizeInRoom();
+                    continue;
+                }
+
+                RimProstheticAbstract prosthetic = new(creature.room.world, creature.room.GetWorldCoordinate(creature.mainBodyChunk.pos), creature.room.game.GetNewID())
+                {
+                    prostheticType = removedObject
+                };
+
+                creature.room.abstractRoom.AddEntity(prosthetic);
+                prosthetic.RealizeInRoom();
+            }
+
+            affliction.Remove();
         }
 
-        if (self.creature.realizedCreature != null)
+        focusedBodyPart.afflictions.Clear();
+
+        focusedBodyPart.health = 1;
+        focusedBodyPart.efficiency = 1;
+
+        if (limbReplacement.replacement != null)
         {
-            UpdateMissingChunks(state, self.creature.realizedCreature);
+            focusedBodyPart.afflictions.Add(limbReplacement.replacement.Invoke());
+            focusedBodyPart.isBionic = true;
         }
 
-        System.Func<RimArtificialPartBase> type = limbReplacement.replacement;
-
-        limbReplacement.part.afflictions.Add(type.Invoke());
-        limbReplacement.part.isBionic = true;
+        state.updateCapacities = true;
     }
 
     private static void DestroyBodyPart(CreatureState self, RimState state, RimDamageType damageType, RimBodyPart focusedBodyPart, string attackName, string attackerName, RimWeaponStats weapon)

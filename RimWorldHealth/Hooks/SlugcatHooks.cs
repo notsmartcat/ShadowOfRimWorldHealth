@@ -40,8 +40,6 @@ internal class SlugcatHooks
         #endregion
     }
 
-
-
     #region Player
     static void NewPlayer(On.Player.orig_ctor orig, Player self, AbstractCreature abstractCreature, World world)
     {

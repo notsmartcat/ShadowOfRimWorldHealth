@@ -241,8 +241,11 @@ internal class CreatureHooks
             {
                 inspectedState.operationsList.Remove(state.tendOperation);
 
-                if (self.State != null && self.State is PlayerState playerState && healthTabs.Count >= playerState.playerNumber && healthTabs[playerState.playerNumber].visible)
+                PlayerState playerState = null;
+
+                if (self.State != null && self.State is PlayerState tempState && healthTabs.Count >= tempState.playerNumber && healthTabs[tempState.playerNumber].visible)
                 {
+                    playerState = tempState;
                     healthTabs[playerState.playerNumber].OperationRemoved();
                 }
 
@@ -253,28 +256,24 @@ internal class CreatureHooks
                     creatureState = state.tendTarget.State;
                 }
 
+                RimBodyPart part = null;
+
                 if (state.tendOperation is RimLimbReplacementOperation limbReplacement)
                 {
-                    if (limbReplacement.part == null || IsDestroyed(limbReplacement.part))
+                    if (limbReplacement.part == null)
                     {
                         goto skipOperation;
                     }
 
-                    foreach (RimAffliction affliction in limbReplacement.part.afflictions)
-                    {
-                        affliction.Remove();
-                    }
+                    part = limbReplacement.part;
 
-                    limbReplacement.part.afflictions.Clear();
+                    RimHealthState.SurgicallyAttach(creatureState, inspectedState, limbReplacement);
+                }
+                else if (state.tendOperation is RimRemoveOperation removeOperation)
+                {
+                    part = removeOperation.part;
 
-                    if (limbReplacement.replacement == null)
-                    {
-                        RimHealthState.SurgicallyRemove(creatureState, inspectedState, limbReplacement.part);
-                    }
-                    else
-                    {
-                        RimHealthState.SurgicallyAttach(creatureState, inspectedState, limbReplacement);
-                    }
+                    RimHealthState.SurgicallyRemove(creatureState, inspectedState, removeOperation.part, removeOperation.name != "Amputate", removeOperation.removedObject);
                 }
                 else if (state.tendOperation.GetType() == typeof(RimOperation))
                 {
@@ -282,11 +281,11 @@ internal class CreatureHooks
                     {
                         RimBodyPart neck = null;
 
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
+                        foreach (RimBodyPart neckPart in inspectedState.bodyParts)
                         {
-                            if (part is Neck && !IsDestroyed(part))
+                            if (neckPart is Neck && !IsDestroyed(neckPart))
                             {
-                                neck = part;
+                                neck = neckPart;
                                 break;
                             }
                         }
@@ -332,6 +331,11 @@ internal class CreatureHooks
             skipOperation:
 
                 state.tendOperation = null;
+
+                if (playerState != null)
+                {
+                    healthTabs[playerState.playerNumber].OperationFinished(part);
+                }
 
                 inspectedState.updateCapacities = true;
             }

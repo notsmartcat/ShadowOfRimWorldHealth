@@ -1100,18 +1100,36 @@ public class HealthTab : HudPart
                             replacement = () => new RimProstheticHeart(inspectedCreatureState, operatedPart);
                             requiredObjectName = "Prosthetic heart";
                         }
-                    }
 
-                    if (operationNameOverride != "")
-                    {
-                        operationName = operationNameOverride;
+                        inspectedState.operationsList.Add(new RimLimbReplacementOperation(operationNameOverride != "" ? operationNameOverride : operationName, operationSubNameOverride != "" ? operationSubNameOverride : operationSubName, operatedPart, medicalRequirments, requiredObject, requiredObjectName, replacement));
                     }
-                    if (operationSubNameOverride != "")
+                    else
                     {
-                        operationSubName = operationSubNameOverride;
-                    }
+                        string removedObject = "";
 
-                    inspectedState.operationsList.Add(new RimLimbReplacementOperation(operationName, operationSubName, operatedPart, medicalRequirments, requiredObject, requiredObjectName, replacement));
+                        if (operationName.Contains("Remove"))
+                        {
+                            if (operatedPart.isBionic && operatedPart.afflictions.Count > 0 && operatedPart.afflictions[0] is RimArtificialPartBase prosthetic)
+                            {
+                                removedObject = prosthetic.name;
+
+                                if (removedObject.Contains("Wooden"))
+                                {
+                                    removedObject = "";
+                                }
+                                else if (removedObject == "Peg leg")
+                                {
+                                    removedObject = "Spear";
+                                }
+                            }
+                        }
+                        else if (operationName == "Harvest")
+                        {
+                            removedObject = operatedPart.name;
+                        }
+
+                        inspectedState.operationsList.Add(new RimRemoveOperation(operationNameOverride != "" ? operationNameOverride : operationName, operationSubNameOverride != "" ? operationSubNameOverride : operationSubName, operatedPart, medicalRequirments, requiredObject, requiredObjectName, removedObject));
+                    }
 
                     isOperationListActive = false;
                     return;
@@ -1125,6 +1143,8 @@ public class HealthTab : HudPart
                     {
                         inspectedState.allowedMedicine = -1;
                     }
+
+                    return;
                 }
                 if ((selectedHorizontal != 0 || selectedVertical == 0) && selectedHorizontal != 2) //use this to select Overview tabs and select operation stuff, otherwise regular tending code will trigger.
                 {
@@ -1134,8 +1154,6 @@ public class HealthTab : HudPart
                     }
                     else if (selectedVertical == 1)
                     {
-                        isOperationListActive = true;
-
                         SpawnOperationList();
                     }
                     else if (selectedHorizontal == 1)
@@ -1423,13 +1441,13 @@ public class HealthTab : HudPart
                 {
                     foreach (PhysicalObject physicalObject in list)
                     {
-                        if (spearCheck(physicalObject) ||
-                            operation.requiredObject == typeof(RimProsthetic) && (physicalObject is not RimProsthetic prosthetic || prosthetic.Abstr.prostheticType != "AllProsthetic" && prosthetic.Abstr.prostheticType != operation.requiredObjectName))
+                        if ((operation.requiredObject != typeof(Spear) || SpearCheck(physicalObject)) &&
+                            (operation.requiredObject != typeof(RimProsthetic) || physicalObject is not RimProsthetic prosthetic || prosthetic.Abstr.prostheticType != "AllProsthetic" && prosthetic.Abstr.prostheticType != operation.requiredObjectName))
                         {
                             continue;
                         }
 
-                        if (!physicalObject.slatedForDeletetion && Custom.Dist(physicalObject.firstChunk.pos, inspectedCreatureState.creature.realizedCreature.firstChunk.pos) < 50f && (player.rippleLayer == physicalObject.abstractPhysicalObject.rippleLayer || player.rippleBothSides ||
+                        if (!physicalObject.slatedForDeletetion && Custom.Dist(physicalObject.firstChunk.pos, player.realizedCreature.firstChunk.pos) < 50f && (player.rippleLayer == physicalObject.abstractPhysicalObject.rippleLayer || player.rippleBothSides ||
                             physicalObject.abstractPhysicalObject.rippleBothSides))
                         {
                             requiredObject = physicalObject;
@@ -1639,353 +1657,6 @@ public class HealthTab : HudPart
             }
         }
 
-        void SpawnOperationList()
-        {
-            operationListHorizontal = 0;
-            operationListVertical = 0;
-
-            int horizontal = 0;
-            int vertical = 0;
-
-            operationListHorizontalWidth.Clear();
-            operationListHorizontalWidth.Add(0);
-
-            int removeCount = 0;
-            int installCount = 0;
-
-            foreach (string possibleOperation in possibleOperations)
-            {
-                if (possibleOperation == "Administer drugs") //Temporary, prevents operations that are not ready or worked on from showing up
-                {
-                    continue;
-                }
-
-                Type partType = null;
-                Type operationType = null;
-
-                if (possibleOperation == "Euthanize by Cut" || possibleOperation == "Anesthetize")
-                {
-                    addOperation(possibleOperation, null);
-                }
-                else if (possibleOperation.Contains("Remove"))
-                {
-                    foreach (RimBodyPart part in inspectedState.bodyParts)
-                    {
-                        if (removeCount == 0 && part is not Spine && part is not Stomach && part is not Heart || 
-                            removeCount == 1 && (part is Spine || part is Stomach || part is Heart))
-                        {
-                            continue;
-                        }
-
-                        if (!part.isBionic || part.afflictions.Count == 0 || part.afflictions[0] is not RimArtificialPartBase)
-                        {
-                            continue;
-                        }
-
-                        partType = part.GetType();
-
-                        string name = (part.afflictions[0] as RimArtificialPartBase).name;
-
-                        name = char.ToLowerInvariant(name[0]) + name.Substring(1);
-
-                        addOperation($"{possibleOperation} {name}", part);
-                    }
-
-                    removeCount++;
-
-                    continue;
-                }
-                else if (possibleOperation == "Harvest")
-                {
-                    foreach (RimBodyPart part in inspectedState.bodyParts)
-                    {
-                        if (part is not RimOrgan || part is Brain || part.afflictions.Count > 0)
-                        {
-                            continue;
-                        }
-
-                        partType = part.GetType();
-
-                        addOperation(possibleOperation, part);
-                    }
-
-                    continue;
-                }
-                else if (possibleOperation == "Amputate")
-                {
-                    foreach (RimBodyPart part in inspectedState.bodyParts)
-                    {
-                        if (part.isInternal || part.deathEffect != "Destroy" || IsDestroyed(part) || part.isBionic)
-                        {
-                            continue;
-                        }
-
-                        bool forceContinue = true;
-
-                        foreach (RimAffliction affliction in part.afflictions)
-                        {
-                            if (affliction is RimScar scar && (scar.isRevealed || scar.isPermanent) || affliction is RimDisease disease)
-                            {
-                                forceContinue = false;
-                                break;
-                            }
-                        }
-
-                        if (forceContinue)
-                        {
-                            continue;
-                        }
-
-                        partType = part.GetType();
-
-                        addOperation(possibleOperation, part);
-                    }
-                    continue;
-                }
-                else if (possibleOperation.Contains("Install"))
-                {
-                    List<string> objectsInRoom = new();
-
-                    foreach (List<PhysicalObject> list in player.realizedCreature.room.physicalObjects)
-                    {
-                        foreach (PhysicalObject physicalObject in list)
-                        {
-                            if ((objectsInRoom.Contains("Spear") || spearCheck(physicalObject)) && (physicalObject is not RimProsthetic || objectsInRoom.Contains("AllProsthetic"))) //physicalObject.abstractPhysicalObject is AbstractSpear spear && !spear.explosive && !spear.electric && spear.Hue == null
-                            {
-                                continue;
-                            }
-
-                            if (!physicalObject.slatedForDeletetion && (player.rippleLayer == physicalObject.abstractPhysicalObject.rippleLayer || player.rippleBothSides ||
-                                physicalObject.abstractPhysicalObject.rippleBothSides))
-                            {
-                                string objectName = "";
-
-                                if (physicalObject is Spear)
-                                {
-                                    objectName = "Spear";
-                                }
-                                else
-                                {
-                                    objectName = (physicalObject as RimProsthetic).Abstr.prostheticType;
-                                }
-
-                                if (objectsInRoom.Contains(objectName))
-                                {
-                                    continue;
-                                }
-
-                                objectsInRoom.Add(objectName);
-                            }
-                        }
-                    }
-
-                    if (possibleOperation == "Install archotech")
-                    {
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if ((part is not Eye || !isProstheticInRoom("Archotech eye")) && (part is not Shoulder || !isProstheticInRoom("Archotech arm")) && (part is not Leg || !isProstheticInRoom("Archotech leg")))
-                            {
-                                continue;
-                            }
-
-                            operationType = part switch
-                            {
-                                Eye => typeof(RimArchotechEye),
-                                Shoulder => typeof(RimArchotechArm),
-                                Leg => typeof(RimArchotechLeg),
-                                _ => null
-                            };
-
-                            if (part.isBionic && part.afflictions.Count != 0 && part.afflictions[0].GetType() == operationType)
-                            {
-                                continue;
-                            }
-
-                            partType = part.GetType();
-
-                            addOperation(possibleOperation, part);
-                        }
-                    }
-                    else if (possibleOperation == "Install bionic")
-                    {
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if (installCount == 0 && (part is not Eye || !isProstheticInRoom("Bionic eye")) && (part is not Shoulder || !isProstheticInRoom("Bionic arm")) && (part is not Leg || !isProstheticInRoom("Bionic leg"))
-                                || installCount == 1 && (part is not Spine || !isProstheticInRoom("Bionic spine")) && (part is not Heart || !isProstheticInRoom("Bionic heart"))
-                                || installCount == 2 && (part is not Stomach || !isProstheticInRoom("Bionic stomach"))
-                                || installCount == 3 && (part is not Ear || !isProstheticInRoom("Bionic ear")) && (part is not Tongue || !isProstheticInRoom("Bionic tongue"))
-                                || installCount == 4 && (part is not Jaw || !isProstheticInRoom("Bionic jaw")))
-                            {
-                                continue;
-                            }
-
-                            operationType = part switch
-                            {
-                                Eye => typeof(RimBionicEye),
-                                Shoulder => typeof(RimBionicArm),
-                                Leg => typeof(RimBionicLeg),
-                                Spine => typeof(RimBionicSpine),
-                                Heart => typeof(RimBionicHeart),
-                                Stomach => typeof(RimBionicStomach),
-                                Ear => typeof(RimBionicEar),
-                                Tongue => typeof(RimBionicTongue),
-                                Jaw => typeof(RimBionicJaw),
-                                _ => null
-                            };
-
-                            if (doesPartHaveThisProsthetic(part, operationType))
-                            {
-                                continue;
-                            }
-
-                            partType = part.GetType();
-
-                            addOperation(possibleOperation, part);
-                        }
-
-                        installCount++;
-                    }
-                    else if (possibleOperation == "Install peg leg")
-                    {
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if (part is not Leg || !objectsInRoom.Contains("Spear"))
-                            {
-                                continue;
-                            }
-
-                            operationType = typeof(RimPegLeg);
-
-                            if (doesPartHaveThisProsthetic(part, operationType))
-                            {
-                                continue;
-                            }
-
-                            partType = part.GetType();
-
-                            addOperation(possibleOperation, part);
-                        }
-                    }
-                    else if (possibleOperation == "Install wooden")
-                    {
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if (part is not Hand && part is not Foot)
-                            {
-                                continue;
-                            }
-
-                            operationType = part is Hand ? typeof(RimWoodenHand) : typeof(RimWoodenFoot);
-
-                            if (doesPartHaveThisProsthetic(part, operationType))
-                            {
-                                continue;
-                            }
-
-                            partType = part.GetType();
-
-                            string partName = $" {char.ToLowerInvariant(part.name[0])}{part.name.Substring(1)}";
-
-                            addOperation(possibleOperation + partName, part);
-                        }
-                    }
-                    else if (possibleOperation == "Install denture")
-                    {
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if (part is not Jaw)
-                            {
-                                continue;
-                            }
-
-                            operationType = typeof(RimDenture);
-
-                            if (doesPartHaveThisProsthetic(part, operationType))
-                            {
-                                continue;
-                            }
-
-                            partType = part.GetType();
-
-                            addOperation(possibleOperation, part);
-                        }
-                    }
-                    else if (possibleOperation == "Install")
-                    {
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if (part is not RimOrgan || part.afflictions.Count == 0 || (part is not Heart || !isProstheticInRoom("Heart")) && (part is not Lung || !isProstheticInRoom("Lung")) && (part is not Kidney || !isProstheticInRoom("Kidney")) && (part is not Liver || !isProstheticInRoom("Liver")))
-                            {
-                                continue;
-                            } //can only install Natural organs if this part has any affliction (either bionic, injury, destroyed or diesase). To prevent installing natural parts on already natural parts.
-
-                            partType = part.GetType();
-
-                            addOperation(possibleOperation, part);
-                        }
-                    } //Installing natural limbs
-                    else if (possibleOperation == "Install prosthetic")
-                    {
-                        foreach (RimBodyPart part in inspectedState.bodyParts)
-                        {
-                            if (part is not Heart || !isProstheticInRoom("Prosthetic heart"))
-                            {
-                                continue;
-                            }
-
-                            operationType = typeof(RimProstheticHeart);
-
-                            if (doesPartHaveThisProsthetic(part, operationType))
-                            {
-                                continue;
-                            }
-
-                            partType = part.GetType();
-
-                            addOperation(possibleOperation, part);
-                        }
-                    }
-                    continue;
-
-                    bool isProstheticInRoom(string prosthetic)
-                    {
-                        return objectsInRoom.Contains("AllProsthetic") || objectsInRoom.Contains(prosthetic);
-                    }
-                }
-            }
-
-            void addOperation(string possibleOperation, RimBodyPart part)
-            {
-                OperationSelection operationSelection = new(this, possibleOperation, part != null ? setSubName(part.subName, part.name) : "", horizontal, vertical, part);
-
-                vertical++;
-                operationListMaxVerticalLast = vertical;
-
-                operationListMaxHorizontal = horizontal;
-
-                if (vertical >= operationListMaxVertical)
-                {
-                    vertical = 0;
-                    horizontal++;
-                    operationListHorizontalWidth.Add(0);
-                }
-
-                operationList.Add(operationSelection);
-            }
-            string setSubName(string subName, string name)
-            {
-                string tempSubName = subName != "" ? char.ToLowerInvariant(subName[0]) + subName.Substring(1) + " " : "";
-
-                name = char.ToLowerInvariant(name[0]) + name.Substring(1);
-
-                return $"({tempSubName}{name})";
-            }
-            bool doesPartHaveThisProsthetic(RimBodyPart part, Type operationType)
-            {
-                return part.isBionic && part.afflictions.Count != 0 && part.afflictions[0].GetType() == operationType;
-            }
-        }
-
         int getMaxVertical()
         {
             if (selectedHorizontal == 2)
@@ -2021,11 +1692,6 @@ public class HealthTab : HudPart
             {
                 return 2 + (numberOfOperations * 2);
             }    
-        }
-
-        bool spearCheck(PhysicalObject physicalObject)
-        {
-            return physicalObject?.GetType() != typeof(Spear) || (physicalObject as Spear).stuckInWall != null || physicalObject.abstractPhysicalObject is AbstractSpear spear && spear.hue != 0f;
         }
     }
 
@@ -2798,7 +2464,7 @@ public class HealthTab : HudPart
                             break;
                     }
 
-                    setInfo(medicalInfo, requiredObject);
+                    setInfo(medicalInfo, requiredObject, part, operationName.Contains("Install"));
                 }
                 else if (selectedHorizontal == 1)
                 {
@@ -2827,6 +2493,12 @@ public class HealthTab : HudPart
                         }
                     }
 
+                    if (inspectedState.operationsList.Count < selectedVertical - 2)
+                    {
+                        selectedTimer = selectedTimerMax;
+                        return;
+                    }
+
                     RimOperation operation = inspectedState.operationsList[selectedVertical - 2];
 
                     string requiredObject = "";
@@ -2840,10 +2512,10 @@ public class HealthTab : HudPart
                         requiredObject = operation.requiredObject.ToString();
                     }
 
-                    setInfo([operation.medicalRequired, operation.medicineAmount, operation.medicineQuality], requiredObject, operation.part);
+                    setInfo([operation.medicalRequired, operation.medicineAmount, operation.medicineQuality], requiredObject, operation.part, operation.name.Contains("Install"));
                 }
 
-                void setInfo(int[] medicalInfo, string requiredObject, RimBodyPart operationPart = null)
+                void setInfo(int[] medicalInfo, string requiredObject, RimBodyPart operationPart = null, bool replaces = false)
                 {
                     if (medicalInfo[0] != 0)
                     {
@@ -2874,6 +2546,11 @@ public class HealthTab : HudPart
                     }
 
                     healthTabInfos[0].colouredName2.text = "";
+
+                    if (!replaces)
+                    {
+                        return;
+                    }
 
                     foreach (RimBodyPart part in inspectedState.bodyParts)
                     {
@@ -4381,6 +4058,416 @@ public class HealthTab : HudPart
     {
         warningLabel.text = text;
         warningTimer = 120;
+    }
+
+    void SpawnOperationList()
+    {
+        if (!isOperationListActive)
+        {
+            operationListHorizontal = 0;
+            operationListVertical = 0;
+        }
+
+        int horizontal = 0;
+        int vertical = 0;
+
+        operationListHorizontalWidth.Clear();
+        operationListHorizontalWidth.Add(0);
+
+        int removeCount = 0;
+        int installCount = 0;
+
+        foreach (string possibleOperation in possibleOperations)
+        {
+            if (possibleOperation == "Administer drugs") //Temporary, prevents operations that are not ready or worked on from showing up
+            {
+                continue;
+            }
+
+            Type partType = null;
+            Type operationType = null;
+
+            if (possibleOperation == "Euthanize by Cut" || possibleOperation == "Anesthetize")
+            {
+                addOperation(possibleOperation, null);
+            }
+            else if (possibleOperation == "Remove")
+            {
+                foreach (RimBodyPart part in inspectedState.bodyParts)
+                {
+                    if (removeCount == 0 && part is not Spine && part is not Stomach && part is not Heart ||
+                        removeCount == 1 && (part is Spine || part is Stomach || part is Heart) || IsDestroyed(part))
+                    {
+                        continue;
+                    }
+
+                    if (part is Tongue && !part.isBionic)
+                    {
+                        partType = part.GetType();
+
+                        addOperation(possibleOperation, part);
+
+                        continue;
+                    }
+
+                    if (!part.isBionic || part.afflictions.Count == 0 || part.afflictions[0] is not RimArtificialPartBase)
+                    {
+                        continue;
+                    }
+
+                    partType = part.GetType();
+
+                    string name = (part.afflictions[0] as RimArtificialPartBase).name;
+
+                    name = char.ToLowerInvariant(name[0]) + name.Substring(1);
+
+                    addOperation($"{possibleOperation} {name}", part);
+                }
+
+                removeCount++;
+
+                continue;
+            }
+            else if (possibleOperation == "Harvest")
+            {
+                foreach (RimBodyPart part in inspectedState.bodyParts)
+                {
+                    if (part is not RimOrgan || part is Brain || part.afflictions.Count > 0)
+                    {
+                        continue;
+                    }
+
+                    partType = part.GetType();
+
+                    addOperation(possibleOperation, part);
+                }
+
+                continue;
+            }
+            else if (possibleOperation == "Amputate")
+            {
+                foreach (RimBodyPart part in inspectedState.bodyParts)
+                {
+                    if (part.isInternal || part.deathEffect != "Destroy" || IsDestroyed(part) || part.isBionic)
+                    {
+                        continue;
+                    }
+
+                    bool forceContinue = true;
+
+                    foreach (RimAffliction affliction in part.afflictions)
+                    {
+                        if (affliction is RimScar scar && (scar.isRevealed || scar.isPermanent) || affliction is RimDisease disease)
+                        {
+                            forceContinue = false;
+                            break;
+                        }
+                    }
+
+                    if (forceContinue)
+                    {
+                        continue;
+                    }
+
+                    partType = part.GetType();
+
+                    addOperation(possibleOperation, part);
+                }
+                continue;
+            }
+            else if (possibleOperation.Contains("Install"))
+            {
+                List<string> objectsInRoom = new();
+
+                foreach (List<PhysicalObject> list in player.realizedCreature.room.physicalObjects)
+                {
+                    foreach (PhysicalObject physicalObject in list)
+                    {
+                        if ((objectsInRoom.Contains("Spear") || SpearCheck(physicalObject)) && (physicalObject is not RimProsthetic || objectsInRoom.Contains("AllProsthetic"))) //physicalObject.abstractPhysicalObject is AbstractSpear spear && !spear.explosive && !spear.electric && spear.Hue == null
+                        {
+                            continue;
+                        }
+
+                        if (!physicalObject.slatedForDeletetion && (player.rippleLayer == physicalObject.abstractPhysicalObject.rippleLayer || player.rippleBothSides || physicalObject.abstractPhysicalObject.rippleBothSides))
+                        {
+                            string objectName = "";
+
+                            if (physicalObject is Spear)
+                            {
+                                objectName = "Spear";
+                            }
+                            else
+                            {
+                                objectName = (physicalObject as RimProsthetic).Abstr.prostheticType;
+                            }
+
+                            if (objectsInRoom.Contains(objectName))
+                            {
+                                continue;
+                            }
+
+                            objectsInRoom.Add(objectName);
+                        }
+                    }
+                }
+
+                if (possibleOperation == "Install archotech")
+                {
+                    foreach (RimBodyPart part in inspectedState.bodyParts)
+                    {
+                        if ((part is not Eye || !isProstheticInRoom("Archotech eye")) && (part is not Shoulder || !isProstheticInRoom("Archotech arm")) && (part is not Leg || !isProstheticInRoom("Archotech leg")) || IsSubPartDestroyed(inspectedState, part))
+                        {
+                            continue;
+                        }
+
+                        operationType = part switch
+                        {
+                            Eye => typeof(RimArchotechEye),
+                            Shoulder => typeof(RimArchotechArm),
+                            Leg => typeof(RimArchotechLeg),
+                            _ => null
+                        };
+
+                        if (part.isBionic && part.afflictions.Count != 0 && part.afflictions[0].GetType() == operationType)
+                        {
+                            continue;
+                        }
+
+                        partType = part.GetType();
+
+                        string name = part is Shoulder ? "Arm" : part.name;
+
+                        name = $"{possibleOperation} {char.ToLowerInvariant(name[0])}{name.Substring(1)}";
+
+                        addOperation(name, part);
+                    }
+                }
+                else if (possibleOperation == "Install bionic")
+                {
+                    foreach (RimBodyPart part in inspectedState.bodyParts)
+                    {
+                        if (installCount == 0 && (part is not Eye || !isProstheticInRoom("Bionic eye")) && (part is not Shoulder || !isProstheticInRoom("Bionic arm")) && (part is not Leg || !isProstheticInRoom("Bionic leg"))
+                            || installCount == 1 && (part is not Spine || !isProstheticInRoom("Bionic spine")) && (part is not Heart || !isProstheticInRoom("Bionic heart"))
+                            || installCount == 2 && (part is not Stomach || !isProstheticInRoom("Bionic stomach"))
+                            || installCount == 3 && (part is not Ear || !isProstheticInRoom("Bionic ear")) && (part is not Tongue || !isProstheticInRoom("Bionic tongue"))
+                            || installCount == 4 && (part is not Jaw || !isProstheticInRoom("Bionic jaw")) || IsSubPartDestroyed(inspectedState, part))
+                        {
+                            continue;
+                        }
+
+                        operationType = part switch
+                        {
+                            Eye => typeof(RimBionicEye),
+                            Shoulder => typeof(RimBionicArm),
+                            Leg => typeof(RimBionicLeg),
+                            Spine => typeof(RimBionicSpine),
+                            Heart => typeof(RimBionicHeart),
+                            Stomach => typeof(RimBionicStomach),
+                            Ear => typeof(RimBionicEar),
+                            Tongue => typeof(RimBionicTongue),
+                            Jaw => typeof(RimBionicJaw),
+                            _ => null
+                        };
+
+                        if (DoesPartHaveThisProsthetic(part, operationType))
+                        {
+                            continue;
+                        }
+
+                        partType = part.GetType();
+
+                        string name = part is Shoulder ? "Arm" : part.name;
+
+                        name = $"{possibleOperation} {char.ToLowerInvariant(name[0])}{name.Substring(1)}";
+
+                        addOperation(name, part);
+                    }
+
+                    installCount++;
+                }
+                else if (possibleOperation == "Install peg leg")
+                {
+                    foreach (RimBodyPart part in inspectedState.bodyParts)
+                    {
+                        if (part is not Leg || !objectsInRoom.Contains("Spear") || IsSubPartDestroyed(inspectedState, part))
+                        {
+                            continue;
+                        }
+
+                        operationType = typeof(RimPegLeg);
+
+                        if (DoesPartHaveThisProsthetic(part, operationType))
+                        {
+                            continue;
+                        }
+
+                        partType = part.GetType();
+
+                        addOperation(possibleOperation, part);
+                    }
+                }
+                else if (possibleOperation == "Install wooden")
+                {
+                    foreach (RimBodyPart part in inspectedState.bodyParts)
+                    {
+                        if (part is not Hand && part is not Foot || IsSubPartDestroyed(inspectedState, part))
+                        {
+                            continue;
+                        }
+
+                        operationType = part is Hand ? typeof(RimWoodenHand) : typeof(RimWoodenFoot);
+
+                        if (DoesPartHaveThisProsthetic(part, operationType))
+                        {
+                            continue;
+                        }
+
+                        partType = part.GetType();
+
+                        string name = $"{possibleOperation} {char.ToLowerInvariant(part.name[0])}{part.name.Substring(1)}";
+
+                        addOperation(name, part);
+                    }
+                }
+                else if (possibleOperation == "Install denture")
+                {
+                    foreach (RimBodyPart part in inspectedState.bodyParts)
+                    {
+                        if (part is not Jaw || IsSubPartDestroyed(inspectedState, part))
+                        {
+                            continue;
+                        }
+
+                        operationType = typeof(RimDenture);
+
+                        if (DoesPartHaveThisProsthetic(part, operationType))
+                        {
+                            continue;
+                        }
+
+                        partType = part.GetType();
+
+                        addOperation(possibleOperation, part);
+                    }
+                }
+                else if (possibleOperation == "Install")
+                {
+                    foreach (RimBodyPart part in inspectedState.bodyParts)
+                    {
+                        if (part is not RimOrgan || part.afflictions.Count == 0 || (part is not Heart || !isProstheticInRoom("Heart")) && (part is not Lung || !isProstheticInRoom("Lung")) && (part is not Kidney || !isProstheticInRoom("Kidney")) && (part is not Liver || !isProstheticInRoom("Liver")) || IsSubPartDestroyed(inspectedState, part))
+                        {
+                            continue;
+                        } //can only install Natural organs if this part has any affliction (either bionic, injury, destroyed or diesase). To prevent installing natural parts on already natural parts.
+
+                        partType = part.GetType();
+
+                        string name = $"{possibleOperation} {char.ToLowerInvariant(part.name[0])}{part.name.Substring(1)}";
+
+                        addOperation(name, part);
+                    }
+                } //Installing natural limbs
+                else if (possibleOperation == "Install prosthetic")
+                {
+                    foreach (RimBodyPart part in inspectedState.bodyParts)
+                    {
+                        if (part is not Heart || !isProstheticInRoom("Prosthetic heart") || IsSubPartDestroyed(inspectedState, part))
+                        {
+                            continue;
+                        }
+
+                        operationType = typeof(RimProstheticHeart);
+
+                        if (DoesPartHaveThisProsthetic(part, operationType))
+                        {
+                            continue;
+                        }
+
+                        partType = part.GetType();
+
+                        string name = $"{possibleOperation} {char.ToLowerInvariant(part.name[0])}{part.name.Substring(1)}";
+
+                        addOperation(name, part);
+                    }
+                }
+                continue;
+
+                bool isProstheticInRoom(string prosthetic)
+                {
+                    return objectsInRoom.Contains("AllProsthetic") || objectsInRoom.Contains(prosthetic);
+                }
+            }
+        }
+
+        if (!isOperationListActive)
+        {
+            isOperationListActive = true;
+            return;
+        }
+
+        if (operationListHorizontal > operationListMaxHorizontal)
+        {
+            operationListHorizontal = operationListMaxHorizontal;
+        }
+        if (operationListHorizontal < 0 || operationListHorizontal == operationListMaxHorizontal)
+        {
+            operationListHorizontal = operationListMaxHorizontal;
+
+            if (operationListVertical >= operationListMaxVerticalLast)
+            {
+                operationListVertical = operationListMaxVerticalLast - 1;
+            }
+        }
+        
+        void addOperation(string possibleOperation, RimBodyPart part)
+        {
+            OperationSelection operationSelection = new(this, possibleOperation, part != null ? setSubName(part.subName, part.name) : "", horizontal, vertical, part);
+
+            vertical++;
+            operationListMaxVerticalLast = vertical;
+
+            operationListMaxHorizontal = horizontal;
+
+            if (vertical >= operationListMaxVertical)
+            {
+                vertical = 0;
+                horizontal++;
+                operationListHorizontalWidth.Add(0);
+            }
+
+            operationList.Add(operationSelection);
+        }
+        string setSubName(string subName, string name)
+        {
+            string tempSubName = subName != "" ? char.ToLowerInvariant(subName[0]) + subName.Substring(1) + " " : "";
+
+            name = char.ToLowerInvariant(name[0]) + name.Substring(1);
+
+            return $"({tempSubName}{name})";
+        }
+    }
+
+    private bool SpearCheck(PhysicalObject physicalObject)
+    {
+        return physicalObject?.GetType() != typeof(Spear) || (physicalObject as Spear).stuckInWall != null || physicalObject.abstractPhysicalObject is AbstractSpear spear && spear.hue != 0f;
+    }
+    private bool DoesPartHaveThisProsthetic(RimBodyPart part, Type operationType)
+    {
+        return part.isBionic && part.afflictions.Count != 0 && part.afflictions[0].GetType() == operationType;
+    }
+    public void OperationFinished(RimBodyPart part)
+    {
+        if (isOperationListActive)
+            SpawnOperationList();
+
+        List<RimOperation> tempList = new(inspectedState.operationsList);
+
+        foreach (RimOperation operation in tempList)
+        {
+            if (operation.part == part || IsSubPartDestroyed(inspectedState, operation.part))
+            {
+                inspectedState.operationsList.Remove(operation);
+            }
+        }
     }
 
     #region Values
