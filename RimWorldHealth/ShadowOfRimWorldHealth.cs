@@ -108,7 +108,7 @@ public class RimWorldHealth : BaseUnityPlugin
 
         public List<RimOperation> operationsList = new();
 
-        public int allowedMedicine = -1; //-1 is no Medicine, 0 is Herbal Medicine, 1 is Industrial Medicine and 2 is Glitterworld Medicine
+        public List<int> allowedMedicine = new(4) { -1, -1, -1, -1 }; //-1 is no Medicine, 0 is Herbal Medicine, 1 is Industrial Medicine and 2 is Glitterworld Medicine
         public List<int> storedMedicine = new(); //When medicine is picked up it will be stored in this list so the player doesn't have to carry it all in hands.
         #endregion
 
@@ -2364,6 +2364,11 @@ public class RimWorldHealth : BaseUnityPlugin
     public static float CycleLength()
     {
         return 40 * 60 * cycleLength;
+    }
+
+    public static bool OptionCheck(string optionValue, bool playerInspected)
+    {
+        return optionValue == "Everyone" || playerInspected && optionValue != "No one";
     }
 }
 

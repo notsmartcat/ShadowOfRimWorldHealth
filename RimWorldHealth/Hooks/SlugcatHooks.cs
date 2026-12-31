@@ -45,10 +45,41 @@ internal class SlugcatHooks
     {
         orig(self, abstractCreature, world);
 
+        if (self.State == null)
+        {
+            return;
+        }
+
         if (!healthState.TryGetValue(self.State, out RimState state))
         {
             healthState.Add(self.State, new RimState());
             healthState.TryGetValue(self.State, out state);
+
+            int allowedMedicine;
+
+            if (self.State is not MoreSlugcats.PlayerNPCState)
+            {
+                allowedMedicine = ShadowOfOptions.default_medicine_player.Value switch
+                {
+                    "No medicine" => -1,
+                    "Herbal medicine or worse" => 0,
+                    "Industrial medicine or worse" => 1,
+                    _ => 2
+                };
+            }
+            else
+            {
+                allowedMedicine = ShadowOfOptions.default_medicine_neutral.Value switch
+                {
+                    "No medicine" => -1,
+                    "Herbal medicine or worse" => 0,
+                    "Industrial medicine or worse" => 1,
+                    _ => 2
+                };
+            }
+
+            if (allowedMedicine != -1)
+                state.allowedMedicine = new(4) { allowedMedicine, allowedMedicine, allowedMedicine, allowedMedicine };
 
             RimHealthState.NewRWHealthState(self, state);
         }

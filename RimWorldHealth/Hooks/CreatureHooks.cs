@@ -225,120 +225,123 @@ internal class CreatureHooks
         }
         else if (state.tendOperation != null)
         {
-            RimState inspectedState = null;
-            
-            if (state.tendTarget != null && healthState.TryGetValue(state.tendTarget.State, out inspectedState)) { }
-
-            inspectedState ??= state;
-
             state.tendTime--;
 
             if (state.tendOperation.isSuspended)
             {
                 state.tendOperation = null;
+                goto skipTend;
             }
-            else if (state.tendTime <= 0)
+            if (state.tendTime > 0)
             {
-                inspectedState.operationsList.Remove(state.tendOperation);
-
-                PlayerState playerState = null;
-
-                if (self.State != null && self.State is PlayerState tempState && healthTabs.Count >= tempState.playerNumber && healthTabs[tempState.playerNumber].visible)
-                {
-                    playerState = tempState;
-                    healthTabs[playerState.playerNumber].OperationRemoved();
-                }
-
-                CreatureState creatureState = self.abstractCreature.state;
-
-                if (state.tendTarget != null && state.tendTarget.State != null)
-                {
-                    creatureState = state.tendTarget.State;
-                }
-
-                RimBodyPart part = null;
-
-                if (state.tendOperation is RimLimbReplacementOperation limbReplacement)
-                {
-                    if (limbReplacement.part == null)
-                    {
-                        goto skipOperation;
-                    }
-
-                    part = limbReplacement.part;
-
-                    RimHealthState.SurgicallyAttach(creatureState, inspectedState, limbReplacement);
-                }
-                else if (state.tendOperation is RimRemoveOperation removeOperation)
-                {
-                    part = removeOperation.part;
-
-                    RimHealthState.SurgicallyRemove(creatureState, inspectedState, removeOperation.part, removeOperation.name != "Amputate", removeOperation.removedObject);
-                }
-                else if (state.tendOperation.GetType() == typeof(RimOperation))
-                {
-                    if (state.tendOperation.name == "Euthanize by Cut")
-                    {
-                        RimBodyPart neck = null;
-
-                        foreach (RimBodyPart neckPart in inspectedState.bodyParts)
-                        {
-                            if (neckPart is Neck && !IsDestroyed(neckPart))
-                            {
-                                neck = neckPart;
-                                break;
-                            }
-                        }
-
-                        if (neck != null)
-                            RimHealthState.Damage(creatureState, inspectedState, new RimSurgicalCut(), 1, 0, null);
-
-                        creatureState.Die();
-                    }
-                    else if (state.tendOperation.name == "Anesthetize")
-                    {
-                        RimAnesthetic anesthetic = null;
-
-                        foreach (RimAffliction affliction in inspectedState.wholeBodyAfflictions)
-                        {
-                            if (affliction is RimAnesthetic tempAnesthetic)
-                            {
-                                anesthetic = tempAnesthetic;
-                                break;
-                            }
-                        }
-
-                        int ticks = Mathf.RoundToInt(Random.Range(cycleLength * 0.75f, cycleLength * 2f)) * 40 * 60;
-
-                        if (anesthetic != null)
-                        {
-                            if (anesthetic.lastAmount < ticks)
-                            {
-                                anesthetic.lastAmount = ticks;
-                            }
-
-                            anesthetic.amount = anesthetic.lastAmount;
-                        }
-                        else
-                        {
-                            inspectedState.wholeBodyAfflictions.Add(new RimAnesthetic(creatureState, null, ticks));
-                        }
-
-                        inspectedState.updateCapacities = true;
-                    }
-                }
-
-            skipOperation:
-
-                state.tendOperation = null;
-
-                if (playerState != null)
-                {
-                    healthTabs[playerState.playerNumber].OperationFinished(part);
-                }
-
-                inspectedState.updateCapacities = true;
+                goto skipTend;
             }
+
+            CreatureState InspectedCreatureState = self.abstractCreature.state;
+
+            if (state.tendTarget != null && state.tendTarget.State != null)
+            {
+                InspectedCreatureState = state.tendTarget.State;
+            }
+
+            if (!healthState.TryGetValue(InspectedCreatureState, out RimState inspectedState))
+            {
+                inspectedState = state;
+            }
+
+            inspectedState.operationsList.Remove(state.tendOperation);
+
+            PlayerState playerState = null;
+
+            if (self.State != null && self.State is PlayerState tempState && healthTabs.Count >= tempState.playerNumber && healthTabs[tempState.playerNumber].visible)
+            {
+                playerState = tempState;
+                healthTabs[playerState.playerNumber].OperationRemoved();
+            }
+
+            RimBodyPart part = null;
+
+            if (state.tendOperation is RimLimbReplacementOperation limbReplacement)
+            {
+                if (limbReplacement.part == null)
+                {
+                    goto skipOperation;
+                }
+
+                part = limbReplacement.part;
+
+                RimHealthState.SurgicallyAttach(InspectedCreatureState, inspectedState, limbReplacement);
+            }
+            else if (state.tendOperation is RimRemoveOperation removeOperation)
+            {
+                part = removeOperation.part;
+
+                RimHealthState.SurgicallyRemove(InspectedCreatureState, inspectedState, removeOperation.part, removeOperation.name != "Amputate", removeOperation.removedObject);
+            }
+            else if (state.tendOperation.GetType() == typeof(RimOperation))
+            {
+                if (state.tendOperation.name == "Euthanize by Cut")
+                {
+                    RimBodyPart neck = null;
+
+                    foreach (RimBodyPart neckPart in inspectedState.bodyParts)
+                    {
+                        if (neckPart is Neck && !IsDestroyed(neckPart))
+                        {
+                            neck = neckPart;
+                            break;
+                        }
+                    }
+
+                    if (neck != null)
+                        RimHealthState.Damage(InspectedCreatureState, inspectedState, new RimSurgicalCut(), 1, 0, neck);
+
+                    RimHealthState.Kill(InspectedCreatureState);
+                }
+                else if (state.tendOperation.name == "Anesthetize")
+                {
+                    RimAnesthetic anesthetic = null;
+
+                    foreach (RimAffliction affliction in inspectedState.wholeBodyAfflictions)
+                    {
+                        if (affliction is RimAnesthetic tempAnesthetic)
+                        {
+                            anesthetic = tempAnesthetic;
+                            break;
+                        }
+                    }
+
+                    int ticks = Mathf.RoundToInt(Random.Range(cycleLength * 0.75f, cycleLength * 2f)) * 40 * 60;
+
+                    if (anesthetic != null)
+                    {
+                        if (anesthetic.lastAmount < ticks)
+                        {
+                            anesthetic.lastAmount = ticks;
+                        }
+
+                        anesthetic.amount = anesthetic.lastAmount;
+                    }
+                    else
+                    {
+                        inspectedState.wholeBodyAfflictions.Add(new RimAnesthetic(InspectedCreatureState, null, ticks));
+                    }
+
+                    inspectedState.updateCapacities = true;
+                }
+            }
+
+        skipOperation:
+
+            state.tendOperation = null;
+
+            if (playerState != null)
+            {
+                healthTabs[playerState.playerNumber].OperationFinished(part);
+            }
+
+            inspectedState.updateCapacities = true;
+            
         }
 
     skipTend:

@@ -1600,7 +1600,7 @@ public class RimHealthState
                     state.manipulation -= 0.1f;
                     state.moving -= 0.05f;
                 }
-                else if (ailment.amount < ailment.lastAmount - (CycleLength() * 0.25f))
+                else if (ailment.amount < ailment.lastAmount - (CycleLength() * 0.25f) || OptionCheck(ShadowOfOptions.skip_anesthetic_stage.Value, self is PlayerState && self is not MoreSlugcats.PlayerNPCState))
                 {
                     painFactor *= 0.8f;
 

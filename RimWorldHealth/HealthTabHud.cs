@@ -11,7 +11,7 @@ namespace ShadowOfRimWorldHealth;
 
 public class HealthTab : HudPart
 {
-    public HealthTab(HUD.HUD hud, AbstractCreature owner) : base(hud)
+    public HealthTab(HUD.HUD hud, AbstractCreature owner, int playerNumber = 0) : base(hud)
     {
         if (owner != null)
         {
@@ -19,6 +19,8 @@ public class HealthTab : HudPart
 
             playerState = healthState.TryGetValue(player.state, out RimState state) ? state : null;
         }
+
+        this.playerNumber = playerNumber;
 
         sprites = new FSprite[2];
         sprites[0] = new FSprite("pixel", true)
@@ -948,7 +950,13 @@ public class HealthTab : HudPart
 
                     if (operationName == "Euthanize by Cut" || operationName == "Anesthetize")
                     {
-                        inspectedState.operationsList.Add(new RimOperation(operationName, operationSubName, null, medicalRequirments));
+                        RimOperation operation = new(operationName, operationSubName, null, medicalRequirments);
+                        if (ShadowOfOptions.operation_start_suspended.Value)
+                        {
+                            operation.isSuspended = true;
+                        }
+
+                        inspectedState.operationsList.Add(operation);
 
                         isOperationListActive = false;
                         return;
@@ -1101,7 +1109,13 @@ public class HealthTab : HudPart
                             requiredObjectName = "Prosthetic heart";
                         }
 
-                        inspectedState.operationsList.Add(new RimLimbReplacementOperation(operationNameOverride != "" ? operationNameOverride : operationName, operationSubNameOverride != "" ? operationSubNameOverride : operationSubName, operatedPart, medicalRequirments, requiredObject, requiredObjectName, replacement));
+                        RimLimbReplacementOperation operation = new(operationNameOverride != "" ? operationNameOverride : operationName, operationSubNameOverride != "" ? operationSubNameOverride : operationSubName, operatedPart, medicalRequirments, requiredObject, requiredObjectName, replacement);
+                        if (ShadowOfOptions.operation_start_suspended.Value)
+                        {
+                            operation.isSuspended = true;
+                        }
+
+                        inspectedState.operationsList.Add(operation);
                     }
                     else
                     {
@@ -1128,7 +1142,13 @@ public class HealthTab : HudPart
                             removedObject = operatedPart.name;
                         }
 
-                        inspectedState.operationsList.Add(new RimRemoveOperation(operationNameOverride != "" ? operationNameOverride : operationName, operationSubNameOverride != "" ? operationSubNameOverride : operationSubName, operatedPart, medicalRequirments, requiredObject, requiredObjectName, removedObject));
+                        RimRemoveOperation operation = new(operationNameOverride != "" ? operationNameOverride : operationName, operationSubNameOverride != "" ? operationSubNameOverride : operationSubName, operatedPart, medicalRequirments, requiredObject, requiredObjectName, removedObject);
+                        if (ShadowOfOptions.operation_start_suspended.Value)
+                        {
+                            operation.isSuspended = true;
+                        }
+
+                        inspectedState.operationsList.Add(operation);
                     }
 
                     isOperationListActive = false;
@@ -1137,16 +1157,16 @@ public class HealthTab : HudPart
 
                 if (selectedHorizontal == 0 && selectedVertical == getMaxVertical())
                 {
-                    inspectedState.allowedMedicine++;
+                    inspectedState.allowedMedicine[playerNumber]++;
 
-                    if (inspectedState.allowedMedicine > 2)
+                    if (inspectedState.allowedMedicine[playerNumber] > 2)
                     {
-                        inspectedState.allowedMedicine = -1;
+                        inspectedState.allowedMedicine[playerNumber] = -1;
                     }
 
                     return;
                 }
-                if ((selectedHorizontal != 0 || selectedVertical == 0) && selectedHorizontal != 2) //use this to select Overview tabs and select operation stuff, otherwise regular tending code will trigger.
+                if ((selectedHorizontal != 0 || selectedVertical == 0) && selectedHorizontal != 2)
                 {
                     if (selectedVertical == 0)
                     {
@@ -1284,7 +1304,7 @@ public class HealthTab : HudPart
                     }
 
                     return;
-                }
+                } //use this to select Overview tabs and select operation stuff, otherwise regular tending code will trigger.
 
             skipToTend:
 
@@ -1469,7 +1489,9 @@ public class HealthTab : HudPart
                 goto startOperating;
             }
 
-            if (inspectedState.allowedMedicine < operation.medicineQuality)
+            int allowedMedicine = OptionCheck(ShadowOfOptions.operation_ignore_medicine_preference.Value, inspectedState == playerState) ? 2 : inspectedState.allowedMedicine[playerNumber];
+
+            if (allowedMedicine < operation.medicineQuality)
             {
                 SetWarning("Allowed Medicine lower then required Medicine!");
 
@@ -1653,7 +1675,7 @@ public class HealthTab : HudPart
 
             bool isMedicineValid(int quality)
             {
-                return !boolArray[quality] && quality >= operation.medicineQuality && quality <= inspectedState.allowedMedicine;
+                return !boolArray[quality] && quality >= operation.medicineQuality && quality <= allowedMedicine;
             }
         }
 
@@ -1843,7 +1865,7 @@ public class HealthTab : HudPart
 
             if (overviewTab == 0)
             {
-                allowedMedicine.color = inspectedState.allowedMedicine switch
+                allowedMedicine.color = inspectedState.allowedMedicine[playerNumber] switch
                 {
                     -1 => Color.white,
                     0 => Color.green,
@@ -3033,7 +3055,7 @@ public class HealthTab : HudPart
                                     isCapacityAffected = true;
                                     description += $"  Anesthetic (wearing off, {GetTimeString(ailment.amount / (40 * 60), true)})";
                                 }
-                                else if (ailment.amount < ailment.lastAmount - (CycleLength() * 0.25f))
+                                else if (ailment.amount < ailment.lastAmount - (CycleLength() * 0.25f) || OptionCheck(ShadowOfOptions.skip_anesthetic_stage.Value, inspectedState == playerState))
                                 {
                                     isCapacityAffected = true;
                                     description += $"  Anesthetic (woozy, {GetTimeString(ailment.amount / (40 * 60), true)})";
@@ -3161,7 +3183,7 @@ public class HealthTab : HudPart
                 }
                 else if (inspectedState.wholeBodyAfflictions[selectedAffliction] is RimAilment ailment)
                 {
-                    healthTabInfos[0].name.text = GetAilmentName(ailment);
+                    healthTabInfos[0].name.text = GetAilmentName(ailment, inspectedState == playerState);
 
                     switch (ailment)
                     {
@@ -3238,7 +3260,7 @@ public class HealthTab : HudPart
                                     "  - Manipulation: -10%\n" +
                                     "  - Moving: -5%";
                             }
-                            else if (ailment.amount < ailment.lastAmount - (CycleLength() * 0.25f))
+                            else if (ailment.amount < ailment.lastAmount - (CycleLength() * 0.25f) || OptionCheck(ShadowOfOptions.skip_anesthetic_stage.Value ,inspectedState == playerState))
                             {
                                 healthTabInfos[0].description.text += "  - Pain: x80%\n" +
                                     "  - Consciousness: Max 70%\n" +
@@ -3743,6 +3765,9 @@ public class HealthTab : HudPart
             inspectedState = state ?? playerState;
             inspectedCreatureState = self ?? player.state;
 
+            if (playerState != null && self != null && self.creature != null && self.creature.realizedCreature != null)
+                playerState.tendTarget = self.creature.realizedCreature;
+
             TriggeredOn();
         }
         else
@@ -3752,6 +3777,9 @@ public class HealthTab : HudPart
 
             inspectedState = null;
             inspectedCreatureState = null;
+
+            if (playerState != null)
+                playerState.tendTarget = null;
 
             TriggeredOff();
         }
@@ -3769,7 +3797,7 @@ public class HealthTab : HudPart
         TriggeredOff();
     }
 
-    void TriggeredOn()
+    private void TriggeredOn()
     {
         selected = false;
 
@@ -3993,7 +4021,7 @@ public class HealthTab : HudPart
         return text;
     }
 
-    public static string GetAilmentName(RimAilment ailment)
+    public static string GetAilmentName(RimAilment ailment, bool playerInspected)
     {
         string text = "null";
         switch (ailment)
@@ -4039,7 +4067,7 @@ public class HealthTab : HudPart
                 {
                     text += "(wearing off, ";
                 }
-                else if (ailment.amount < ailment.lastAmount - (CycleLength() * 0.25f))
+                else if (ailment.amount < ailment.lastAmount - (CycleLength() * 0.25f) || OptionCheck(ShadowOfOptions.skip_anesthetic_stage.Value, playerInspected))
                 {
                     text += "(woozy, ";
                 }
@@ -4054,13 +4082,29 @@ public class HealthTab : HudPart
         return text;
     }
 
+    public void OperationFinished(RimBodyPart part)
+    {
+        if (isOperationListActive)
+            SpawnOperationList();
+
+        List<RimOperation> tempList = new(inspectedState.operationsList);
+
+        foreach (RimOperation operation in tempList)
+        {
+            if (operation.part == part || IsSubPartDestroyed(inspectedState, operation.part))
+            {
+                inspectedState.operationsList.Remove(operation);
+            }
+        }
+    }
+
+    #region Private
     private void SetWarning(string text)
     {
         warningLabel.text = text;
         warningTimer = 120;
     }
-
-    void SpawnOperationList()
+    private void SpawnOperationList()
     {
         if (!isOperationListActive)
         {
@@ -4089,7 +4133,7 @@ public class HealthTab : HudPart
 
             if (possibleOperation == "Euthanize by Cut" || possibleOperation == "Anesthetize")
             {
-                addOperation(possibleOperation, null);
+                addOperation(possibleOperation);
             }
             else if (possibleOperation == "Remove")
             {
@@ -4235,11 +4279,7 @@ public class HealthTab : HudPart
 
                         partType = part.GetType();
 
-                        string name = part is Shoulder ? "Arm" : part.name;
-
-                        name = $"{possibleOperation} {char.ToLowerInvariant(name[0])}{name.Substring(1)}";
-
-                        addOperation(name, part);
+                        addOperation(possibleOperation, part, true);
                     }
                 }
                 else if (possibleOperation == "Install bionic")
@@ -4276,11 +4316,7 @@ public class HealthTab : HudPart
 
                         partType = part.GetType();
 
-                        string name = part is Shoulder ? "Arm" : part.name;
-
-                        name = $"{possibleOperation} {char.ToLowerInvariant(name[0])}{name.Substring(1)}";
-
-                        addOperation(name, part);
+                        addOperation(possibleOperation, part, true);
                     }
 
                     installCount++;
@@ -4324,9 +4360,7 @@ public class HealthTab : HudPart
 
                         partType = part.GetType();
 
-                        string name = $"{possibleOperation} {char.ToLowerInvariant(part.name[0])}{part.name.Substring(1)}";
-
-                        addOperation(name, part);
+                        addOperation(possibleOperation, part, true);
                     }
                 }
                 else if (possibleOperation == "Install denture")
@@ -4361,9 +4395,7 @@ public class HealthTab : HudPart
 
                         partType = part.GetType();
 
-                        string name = $"{possibleOperation} {char.ToLowerInvariant(part.name[0])}{part.name.Substring(1)}";
-
-                        addOperation(name, part);
+                        addOperation(possibleOperation, part, true);
                     }
                 } //Installing natural limbs
                 else if (possibleOperation == "Install prosthetic")
@@ -4384,9 +4416,7 @@ public class HealthTab : HudPart
 
                         partType = part.GetType();
 
-                        string name = $"{possibleOperation} {char.ToLowerInvariant(part.name[0])}{part.name.Substring(1)}";
-
-                        addOperation(name, part);
+                        addOperation(possibleOperation, part, true);
                     }
                 }
                 continue;
@@ -4417,10 +4447,10 @@ public class HealthTab : HudPart
                 operationListVertical = operationListMaxVerticalLast - 1;
             }
         }
-        
-        void addOperation(string possibleOperation, RimBodyPart part)
+
+        void addOperation(string possibleOperation, RimBodyPart part = null, bool addPartToOperationName = false)
         {
-            OperationSelection operationSelection = new(this, possibleOperation, part != null ? setSubName(part.subName, part.name) : "", horizontal, vertical, part);
+            OperationSelection operationSelection = new(this, possibleOperation, part != null ? setSubName() : "", horizontal, vertical, part);
 
             vertical++;
             operationListMaxVerticalLast = vertical;
@@ -4435,17 +4465,24 @@ public class HealthTab : HudPart
             }
 
             operationList.Add(operationSelection);
-        }
-        string setSubName(string subName, string name)
-        {
-            string tempSubName = subName != "" ? char.ToLowerInvariant(subName[0]) + subName.Substring(1) + " " : "";
 
-            name = char.ToLowerInvariant(name[0]) + name.Substring(1);
+            string setSubName()
+            {
+                string tempSubName = part.subName != "" ? char.ToLowerInvariant(part.subName[0]) + part.subName.Substring(1) + " " : "";
 
-            return $"({tempSubName}{name})";
+                string name = char.ToLowerInvariant(part.name[0]) + part.name.Substring(1);
+
+                string operationName = "";
+
+                if (addPartToOperationName)
+                {
+                    operationName = $"{(part is Shoulder ? "arm" : name)} ";
+                }
+
+                return $"{operationName}({tempSubName}{name})";
+            }
         }
     }
-
     private bool SpearCheck(PhysicalObject physicalObject)
     {
         return physicalObject?.GetType() != typeof(Spear) || (physicalObject as Spear).stuckInWall != null || physicalObject.abstractPhysicalObject is AbstractSpear spear && spear.hue != 0f;
@@ -4454,25 +4491,13 @@ public class HealthTab : HudPart
     {
         return part.isBionic && part.afflictions.Count != 0 && part.afflictions[0].GetType() == operationType;
     }
-    public void OperationFinished(RimBodyPart part)
-    {
-        if (isOperationListActive)
-            SpawnOperationList();
-
-        List<RimOperation> tempList = new(inspectedState.operationsList);
-
-        foreach (RimOperation operation in tempList)
-        {
-            if (operation.part == part || IsSubPartDestroyed(inspectedState, operation.part))
-            {
-                inspectedState.operationsList.Remove(operation);
-            }
-        }
-    }
+    #endregion
 
     #region Values
     public RimState playerState;
     public AbstractCreature player;
+
+    public int playerNumber = -1;
 
     public RimState inspectedState;
     public CreatureState inspectedCreatureState;
@@ -4529,15 +4554,6 @@ public class HealthTab : HudPart
 
     public List<OperationSelection> operationList = new(); //the entire list of all operations that can be chosen from, the list is created when isOperationListActive is turned on
 
-    public List<string> possibleOperationsOld = new() {
-        "Harvest (heart)", "Harvest (left lung)", "Harvest (right lung)", "Harvest (left kidney)", "Harvest (right kidney)", "Harvest (liver)",
-        "Remove (tongue)", "Euthanize by Cut", "Anesthetize",
-        "Install peg leg (left leg)", "Install peg leg (right leg)",
-        "Install wooden hand (left hand)", "Install wooden hand (right hand)",
-        "Install wooden foot (left foot)", "Install wooden foot (right foot)",
-        "Install denture (jaw)"
-    };
-
     public List<string> possibleOperations = new() {
         "Remove",
         "Harvest",
@@ -4553,8 +4569,6 @@ public class HealthTab : HudPart
         "Install prosthetic",
         "Administer drugs"
     };
-
-    //the entire list of all possible operations. when the OperationList is being made I check each of these options individually, if it is possible it is added to the operationList otherwise it is skipped
     #endregion
 
     public bool visible = false;
@@ -5298,7 +5312,7 @@ public class HealthTabWholeBody
                 }
                 else if (owner.inspectedState.wholeBodyAfflictions[i] is RimAilment ailment)
                 {
-                    string text = HealthTab.GetAilmentName(ailment);
+                    string text = HealthTab.GetAilmentName(ailment, owner.inspectedState == owner.playerState);
 
                     afflictionVisuals[i].name.text = text;
 

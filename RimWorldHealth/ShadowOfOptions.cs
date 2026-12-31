@@ -8,7 +8,7 @@ public class ShadowOfOptions : OptionInterface
 {
     public ShadowOfOptions(RimWorldHealth _)
     {
-        debug_keys = config.Bind("debug_keys", false, new ConfigurableInfo("If turned On N deals a small amountt of damage to the player's head and M cut's off the players right arm and gives the player the Flu. (Default = false)", null, "", new object[1] { "Debug Keys" }));
+        debug_keys = config.Bind("debug_keys", false, new ConfigurableInfo("If turned On N deals a small amount of damage to the player's head and M cut's off the players right arm and gives the player the Flu. (Default = false)", null, "", new object[1] { "Debug Keys" }));
         debug_logs = config.Bind("debug_logs", false, new ConfigurableInfo("If turned On messages that include a lot of info about Lizards will show up when you turn on Debug Logs, these will also appear in the 'consoleLog.txt' all logs from this mod start with 'ShadowOfRWHealth:' for easy locating. (Default = false)", null, "", new object[1] { "Debug Logs" }));
 
         karma_flower = config.Bind("karma_flower", true, new ConfigurableInfo("If turned On eating a Karma Flower will heal the most severe ailment the creature that eats it has. (Default = true)", null, "", new object[1] { "Karma Flower Healer" }));
@@ -17,8 +17,8 @@ public class ShadowOfOptions : OptionInterface
         after_cycle_length = config.Bind("after_cycle_length", 13, new ConfigurableInfo("How much time (in minutes) passes during hibernation, this time is used to heal afflictions of all creatures. (Default = 13)", new ConfigAcceptableRange<int>(0, 30), "", new object[1] { "Hibernation Time" }));
         update_abstracted = config.Bind("update_abstracted", 3, new ConfigurableInfo("How often (if at all) will abstracted creatures have their health info updated. (Default = 30 seconds)", new ConfigAcceptableRange<int>(0, 5), "", new object[1] { "Abstracted Update" }));
 
-        downed_tend = config.Bind("downed_tend", "None, Player only or All", new ConfigurableInfo("Tend when \nDowned"));
-        downed_combat = config.Bind("downed_combat", "None, Player only or All", new ConfigurableInfo("Combat when \nDowned"));
+        downed_tend = config.Bind("downed_tend", "Player only", new ConfigurableInfo("Tend when Downed"));
+        downed_combat = config.Bind("downed_combat", "Player only", new ConfigurableInfo("Combat when Downed"));
 
         stored_medicine = config.Bind("stored_medicine", 3, new ConfigurableInfo("How many Medicines can creatures store in their hidden inventories. (Default = 3)", new ConfigAcceptableRange<int>(0, 10), "", new object[1] { "Stored Medicine Limit" }));
 
@@ -28,9 +28,21 @@ public class ShadowOfOptions : OptionInterface
         player_3_key = config.Bind("player_3_key", KeyCode.H);
         player_4_key = config.Bind("player_4_key", KeyCode.H);
 
-        coop_dead_saving = config.Bind("coop_dead_saving", "Clear all afflictions or clear life threatening afflictions", new ConfigurableInfo("Dead Saving"));
+        coop_dead_saving = config.Bind("coop_dead_saving", "Clear All Afflictions", new ConfigurableInfo("Dead Saving"));
 
         player_uncon_movement = config.Bind("player_uncon_movement", true, new ConfigurableInfo("If turned On Players will still be able to move while they are Unconscious (Consciousness less then 30%) at a significantly slower rate. (Default = true)", null, "", new object[1] { "Uncon Player Movement" }));
+
+        default_medicine_player = config.Bind("default_medicine_player", "Best quality medicine", new ConfigurableInfo("Default player Medicine"));
+        default_medicine_neutral = config.Bind("default_medicine_neutral", "Herbal medicine or worse", new ConfigurableInfo("Default neutral Medicine"));
+        default_medicine_hostile = config.Bind("default_medicine_hostile", "Herbal medicine or worse", new ConfigurableInfo("Default hostile Medicine"));
+
+        operation_ignore_medicine_preference = config.Bind("operation_ignore_medicine_preference", "No one", new ConfigurableInfo("Operations Ignore\nMedicine Preference"));
+
+        skip_anesthetic_stage = config.Bind("skip_anesthetic_stage", "Player only", new ConfigurableInfo("Skip Anesthetic\nSedated Stage"));
+
+        operation_start_suspended = config.Bind("operation_start_suspended", false, new ConfigurableInfo("If turned On operations start Suspended, useful to if NPCs can operate anywhere to prevent NPCs from doing operations when you don't want them. (Default = false)", null, "", new object[1] { "Operations Start Suspended" }));
+
+        when_npc_operate = config.Bind("when_npc_operate", "Hibernation only", new ConfigurableInfo("When NPC Operate"));
         #endregion
     }
 
@@ -42,6 +54,7 @@ public class ShadowOfOptions : OptionInterface
 
     Vector2 margin_x = default;
     Vector2 position = default;
+
     readonly List<OpLabel> text_labels = new();
     readonly List<float> box_end_positions = new();
 
@@ -59,70 +72,95 @@ public class ShadowOfOptions : OptionInterface
     public override void Initialize()
     {
         base.Initialize();
-        Tabs = new OpTab[2];
+        Tabs = new OpTab[3];
+
+        int currentTab = 0;
 
         #region Main Options
-        Tabs[0] = new OpTab(this, "Main Options");
+        Tabs[currentTab] = new OpTab(this, "Main Options");
         InitializeMarginAndPos();
 
         AddNewLine();
         AddBox();
         AddCheckBox(debug_keys);
         AddCheckBox(debug_logs);
-        DrawCheckBoxes(ref Tabs[0]);
-        DrawBox(ref Tabs[0]);
+        DrawCheckBoxes(ref Tabs[currentTab]);
+        DrawBox(ref Tabs[currentTab]);
 
         AddNewLine();
         AddBox();
         AddCheckBox(karma_flower);
         AddCheckBox(karma_flower_reinforced);
-        DrawCheckBoxes(ref Tabs[0]);
-        DrawBox(ref Tabs[0]);
+        DrawCheckBoxes(ref Tabs[currentTab]);
+        DrawBox(ref Tabs[currentTab]);
 
         AddNewLine();
         AddBox();
         AddSlider(after_cycle_length);
-        DrawSliders(ref Tabs[0]);
-        DrawBox(ref Tabs[0]);
+        DrawSliders(ref Tabs[currentTab]);
+        DrawBox(ref Tabs[currentTab]);
 
         AddNewLine();
         AddBox();
-        AddUpdateAbstractedSlider(ref Tabs[0]);
-        DrawBox(ref Tabs[0]);
+        AddUpdateAbstractedSlider(ref Tabs[currentTab]);
+        DrawBox(ref Tabs[currentTab]);
 
         AddNewLine();
         AddBox();
-        AddNewLine();
-        DrawComboBox(ref Tabs[0], downed_tend, new List<string> { "No one", "Player only", "Everyone" });
-        DrawBox(ref Tabs[0]);
+        DrawComboBox(ref Tabs[currentTab], downed_tend, new List<string> { "No one", "Player only", "Everyone" });
+        DrawBox(ref Tabs[currentTab]);
 
         AddNewLine();
         AddBox();
-        AddNewLine();
-        DrawComboBox(ref Tabs[0], downed_combat, new List<string> { "No one", "Player only", "Everyone" });
-        DrawBox(ref Tabs[0]);
+        DrawComboBox(ref Tabs[currentTab], downed_combat, new List<string> { "No one", "Player only", "Everyone" });
+        DrawBox(ref Tabs[currentTab]);
         #endregion
 
         #region Player Specific Options
-        Tabs[1] = new OpTab(this, "Player");
+        currentTab = 1;
+
+        Tabs[currentTab] = new OpTab(this, "Player");
         InitializeMarginAndPos();
 
         AddNewLine();
         AddBox();
         AddCheckBox(player_uncon_movement);
-        DrawCheckBoxes(ref Tabs[1]);
-        DrawBox(ref Tabs[1]);
+        DrawCheckBoxes(ref Tabs[currentTab]);
+        DrawBox(ref Tabs[currentTab]);
 
         AddNewLine();
         AddBox();
-        AddNewLine();
-        DrawComboBox(ref Tabs[1], coop_dead_saving, new List<string> { "Clear All Afflictions", "Clear Life Threatening Afflictions Only" });
-        DrawBox(ref Tabs[1]);
+        DrawComboBox(ref Tabs[currentTab], coop_dead_saving, new List<string> { "Clear All Afflictions", "Clear Life Threatening Afflictions Only" });
+        DrawBox(ref Tabs[currentTab]);
 
         AddNewLine();
         AddBox();
-        DrawKeyCodes(ref Tabs[1]);
-        DrawBox(ref Tabs[1]);
+        DrawKeyCodes(ref Tabs[currentTab]);
+        DrawBox(ref Tabs[currentTab]);
+        #endregion
+
+        #region Medical
+        currentTab = 2;
+
+        Tabs[currentTab] = new OpTab(this, "Medical");
+        InitializeMarginAndPos();
+
+        AddNewLine();
+        AddBox();
+        DrawComboBox(ref Tabs[currentTab], default_medicine_player, new List<string> { "No medicine", "Herbal medicine or worse", "Industrial medicine or worse", "Best quality medicine" });
+        DrawComboBox(ref Tabs[currentTab], default_medicine_neutral, new List<string> { "No medicine", "Herbal medicine or worse", "Industrial medicine or worse", "Best quality medicine" }, 2);
+        DrawComboBox(ref Tabs[currentTab], default_medicine_hostile, new List<string> { "No medicine", "Herbal medicine or worse", "Industrial medicine or worse", "Best quality medicine" }, 2);
+
+        DrawComboBox(ref Tabs[currentTab], operation_ignore_medicine_preference, new List<string> { "No one", "Player only", "Everyone"}, 3);
+
+        DrawComboBox(ref Tabs[currentTab], skip_anesthetic_stage, new List<string> { "No one", "Player only", "Everyone" }, 3);
+
+        AddNewLine();
+        AddCheckBox(operation_start_suspended);
+        DrawCheckBoxes(ref Tabs[currentTab]);
+
+        DrawComboBox(ref Tabs[currentTab], when_npc_operate, new List<string> { "Anywhere", "Den only", "Hibernation only", "Den and Hibernation" }, 2);
+        DrawBox(ref Tabs[currentTab]);
         #endregion
     }
 
@@ -147,7 +185,7 @@ public class ShadowOfOptions : OptionInterface
     {
         margin_x = new Vector2(20f, 550f);
         position = new Vector2(20f, 600f);
-    }
+    } //simply sets the positions back to default at the start of each tab
 
     void AddNewLine(float spacingModifier = 1f)
     {
@@ -165,7 +203,9 @@ public class ShadowOfOptions : OptionInterface
     void DrawBox(ref OpTab tab)
     {
         margin_x += new Vector2(0f - spacing, spacing);
+
         AddNewLine();
+
         float num = margin_x.y - margin_x.x + 20;
         int index = box_end_positions.Count - 1;
         tab.AddItems((UIelement[])(object)new UIelement[1] { new OpRect(position, new Vector2(num, box_end_positions[index] - position.y), 0.3f) });
@@ -187,46 +227,54 @@ public class ShadowOfOptions : OptionInterface
         {
             return;
         }
+
         float num = margin_x.y - margin_x.x;
         float num2 = (num - (number_of_check_boxes - 1) * 0.5f * spacing) / number_of_check_boxes;
         position.y -= check_box_size;
-        float num3 = position.x;
+        float posX = position.x;
+
         for (int i = 0; i < check_box_configurables.Count; i++)
         {
-            Configurable<bool> val = check_box_configurables[i];
-            OpCheckBox val2 = new(val, new Vector2(num3, position.y))
+            Configurable<bool> configurable = check_box_configurables[i];
+
+            OpCheckBox checkBox = new(configurable, new Vector2(posX, position.y))
             {
-                description = (val.info?.description ?? "")
+                description = configurable.info?.description ?? ""
             };
-            tab.AddItems((UIelement[])(object)new UIelement[1] { val2 });
-            num3 += Check_Box_With_Spacing;
+
+            tab.AddItems((UIelement[])(object)new UIelement[1] { checkBox });
+            posX += Check_Box_With_Spacing;
             OpLabel val3 = check_boxes_text_labels[i];
-            ((UIelement)val3).pos = new Vector2(num3, position.y + 2f);
+            ((UIelement)val3).pos = new Vector2(posX, position.y + 2f);
             val3.size = new Vector2(num2 - Check_Box_With_Spacing, font_height);
             tab.AddItems((UIelement[])(object)new UIelement[1] { val3 });
+
             if (i < check_box_configurables.Count - 1)
             {
                 if ((i + 1) % number_of_check_boxes == 0)
                 {
                     AddNewLine();
                     position.y -= check_box_size;
-                    num3 = position.x;
+                    posX = position.x;
                 }
                 else
                 {
-                    num3 += num2 - Check_Box_With_Spacing + 0.5f * spacing;
+                    posX += num2 - Check_Box_With_Spacing + 0.5f * spacing;
                 }
             }
         }
+
         check_box_configurables.Clear();
         check_boxes_text_labels.Clear();
     }
 
-    void DrawComboBox(ref OpTab tab, Configurable<string> config, List<string> list)
+    void DrawComboBox(ref OpTab tab, Configurable<string> config, List<string> list, float spacingModifier = 1)
     {
+        AddNewLine(spacingModifier);
+
         float num = margin_x.y - margin_x.x;
         float num2 = num * 0.5f * spacing;
-        float num3 = position.x;
+        float posX = position.x;
 
         List<ListItem> items = new();
 
@@ -240,27 +288,31 @@ public class ShadowOfOptions : OptionInterface
             return;
         }
 
-        OpLabel val3 = new(default, default, config.info.description, (FLabelAlignment)1, true, null);
-        ((UIelement)val3).pos = new Vector2(num3, position.y + 4f);
-        val3.size = new Vector2(num2, font_height);
-        num3 += 150;
-        tab.AddItems((UIelement[])(object)new UIelement[1] { val3 });
+        OpLabel label = new(default, default, config.info.description, (FLabelAlignment)1, false, null)
+        {
+            pos = new Vector2(posX, position.y + 2f),
+            size = new Vector2(num2, font_height)
+        };
+        posX += 150;
+        tab.AddItems((UIelement[])(object)new UIelement[1] { label });
 
-        ComboBox val2 = new(config, new Vector2(num3, position.y), 350, items);
-        tab.AddItems((UIelement[])(object)new UIelement[1] { val2 });
+        ComboBox comboBox = new(config, new Vector2(posX, position.y), 350, items);
+        tab.AddItems((UIelement[])(object)new UIelement[1] { comboBox });
     }
 
     void DrawKeyCodes(ref OpTab tab)
     {
         float num = margin_x.y - margin_x.x;
         float num2 = num * 0.5f * spacing;
-        float num3 = position.x;
+        float posX = position.x;
 
         AddNewLine();
 
-        OpLabel label = new(default, default, "Health Tab Hud Keybinds", 0, true, null);
-        ((UIelement)label).pos = new Vector2(num3 + 225, position.y + 10f);
-        label.size = new Vector2(num3, font_height);
+        OpLabel label = new(default, default, "Health Tab Hud Keybinds", 0, true, null)
+        {
+            pos = new Vector2(posX + 225, position.y + 10f),
+            size = new Vector2(posX, font_height)
+        };
         tab.AddItems((UIelement[])(object)new UIelement[1] { label });
 
         AddNewLine(1.5f);
@@ -293,44 +345,52 @@ public class ShadowOfOptions : OptionInterface
                     break;
             }
 
-            keyBinder = new(keyCode, new Vector2(num3, position.y), new Vector2(15, 15));
+            keyBinder = new(keyCode, new Vector2(posX, position.y), new Vector2(15, 15));
             tab.AddItems((UIelement[])(object)new UIelement[1] { keyBinder });
 
-            num3 += 40;
+            posX += 40;
 
-            playerNumberLabel = new(default, default, playerNumber, (FLabelAlignment)1, false, null);
-            ((UIelement)playerNumberLabel).pos = new Vector2(num3, position.y + 5f);
-            playerNumberLabel.size = new Vector2(num2, font_height);
+            playerNumberLabel = new(default, default, playerNumber, (FLabelAlignment)1, false, null)
+            {
+                pos = new Vector2(posX, position.y + 5f),
+                size = new Vector2(num2, font_height)
+            };
             tab.AddItems((UIelement[])(object)new UIelement[1] { playerNumberLabel });
 
-            num3 += 100;
+            posX += 100;
         }
     }
 
+#pragma warning disable IDE0051 // Remove unused private members
     void DrawCheckBoxAndSliderCombo(ref OpTab tab)
+#pragma warning restore IDE0051 // Remove unused private members
     {
         if (check_box_configurables.Count != check_boxes_text_labels.Count)
         {
             return;
         }
+
         float num = margin_x.y - margin_x.x;
         float num2 = (num - (number_of_check_boxes - 1) * 0.5f * spacing) / number_of_check_boxes;
         position.y -= check_box_size;
-        float num3 = position.x;
+        float posX = position.x;
         for (int i = 0; i < check_box_configurables.Count; i++)
         {
-            Configurable<bool> val = check_box_configurables[i];
-            OpCheckBox val2 = new(val, new Vector2(num3, position.y))
+            Configurable<bool> configurable = check_box_configurables[i];
+
+            OpCheckBox checkBox = new(configurable, new Vector2(posX, position.y))
             {
-                description = (val.info?.description ?? "")
+                description = (configurable.info?.description ?? "")
             };
-            tab.AddItems((UIelement[])(object)new UIelement[1] { val2 });
-            num3 += Check_Box_With_Spacing;
-            OpLabel val3 = check_boxes_text_labels[i];
-            ((UIelement)val3).pos = new Vector2(num3, position.y + 2f);
-            val3.size = new Vector2(num2 - Check_Box_With_Spacing, font_height);
-            tab.AddItems((UIelement[])(object)new UIelement[1] { val3 });
+
+            tab.AddItems((UIelement[])(object)new UIelement[1] { checkBox });
+            posX += Check_Box_With_Spacing;
+            OpLabel label = check_boxes_text_labels[i];
+            label.pos = new Vector2(posX, position.y + 2f);
+            label.size = new Vector2(num2 - Check_Box_With_Spacing, font_height);
+            tab.AddItems((UIelement[])(object)new UIelement[1] { label });
         }
+
         check_box_configurables.Clear();
         check_boxes_text_labels.Clear();
 
@@ -338,29 +398,34 @@ public class ShadowOfOptions : OptionInterface
         {
             return;
         }
+
         num = margin_x.y - margin_x.x;
         num2 = margin_x.x + 0.7f * num;
-        num3 = 0.2f * num;
-        float num4 = num - 2f * num3 - 20;
+        posX = 0.2f * num;
+        float num4 = num - 2f * posX - 20;
+
         for (int i = 0; i < slider_configurables.Count; i++)
         {
             //AddNewLine(2f);
             OpLabel val = slider_text_labels_left[i];
             ((UIelement)val).pos = new Vector2(margin_x.x + 90f, position.y);
-            val.size = new Vector2(num3, font_height);
+            val.size = new Vector2(posX, font_height);
             tab.AddItems((UIelement[])(object)new UIelement[1] { val });
             Configurable<int> val2 = slider_configurables[i];
-            OpSlider val3 = new(val2, new Vector2(num2 - 0.5f * num4, position.y - 5f), (int)num4, false)
+
+            OpSlider slider = new(val2, new Vector2(num2 - 0.5f * num4, position.y - 5f), (int)num4, false)
             {
                 size = new Vector2(num4, font_height),
-                description = (val2.info?.description ?? "")
+                description = val2.info?.description ?? ""
             };
-            tab.AddItems((UIelement[])(object)new UIelement[1] { val3 });
+
+            tab.AddItems((UIelement[])(object)new UIelement[1] { slider });
             val = slider_text_labels_right[i];
-            ((UIelement)val).pos = new Vector2(num2 + 0.5f * num4 + 0.5f * 20, position.y);
-            val.size = new Vector2(num3, font_height);
+            val.pos = new Vector2(num2 + 0.5f * num4 + 0.5f * 20, position.y);
+            val.size = new Vector2(posX, font_height);
             tab.AddItems((UIelement[])(object)new UIelement[1] { val });
         }
+
         slider_configurables.Clear();
         slider_main_text_labels.Clear();
         slider_text_labels_left.Clear();
@@ -384,35 +449,39 @@ public class ShadowOfOptions : OptionInterface
         {
             return;
         }
+
         float num = margin_x.y - margin_x.x;
         float num2 = margin_x.x + 0.5f * num;
         float num3 = 0.2f * num;
         float num4 = num - 2f * num3 - spacing;
+
         for (int i = 0; i < slider_configurables.Count; i++)
         {
             AddNewLine(1.5f);
-            OpLabel val = slider_text_labels_left[i];
-            ((UIelement)val).pos = new Vector2(margin_x.x, position.y + 5f);
-            val.size = new Vector2(num3, font_height);
-            tab.AddItems((UIelement[])(object)new UIelement[1] { val });
-            Configurable<int> val2 = slider_configurables[i];
-            OpSlider val3 = new(val2, new Vector2(num2 - 0.5f * num4, position.y), (int)num4, false)
+            OpLabel label = slider_text_labels_left[i];
+            label.pos = new Vector2(margin_x.x, position.y + 5f);
+            label.size = new Vector2(num3, font_height);
+            tab.AddItems((UIelement[])(object)new UIelement[1] { label });
+            Configurable<int> configurable = slider_configurables[i];
+            OpSlider slider = new(configurable, new Vector2(num2 - 0.5f * num4, position.y), (int)num4, false)
             {
                 size = new Vector2(num4, font_height),
-                description = (val2.info?.description ?? "")
+                description = (configurable.info?.description ?? "")
             };
-            tab.AddItems((UIelement[])(object)new UIelement[1] { val3 });
-            val = slider_text_labels_right[i];
-            ((UIelement)val).pos = new Vector2(num2 + 0.5f * num4 + 0.5f * spacing, position.y + 5f);
-            val.size = new Vector2(num3, font_height);
-            tab.AddItems((UIelement[])(object)new UIelement[1] { val });
+            tab.AddItems((UIelement[])(object)new UIelement[1] { slider });
+            label = slider_text_labels_right[i];
+            label.pos = new Vector2(num2 + 0.5f * num4 + 0.5f * spacing, position.y + 5f);
+            label.size = new Vector2(num3, font_height);
+            tab.AddItems((UIelement[])(object)new UIelement[1] { label });
             AddTextLabel(slider_main_text_labels[i], 0);
             DrawTextLabels(ref tab);
+
             if (i < slider_configurables.Count - 1)
             {
                 AddNewLine();
             }
         }
+
         slider_configurables.Clear();
         slider_main_text_labels.Clear();
         slider_text_labels_left.Clear();
@@ -433,31 +502,36 @@ public class ShadowOfOptions : OptionInterface
         float num2 = margin_x.x + 0.5f * num;
         float num3 = 0.2f * num;
         float num4 = num - 2f * num3 - spacing;
+
         for (int i = 0; i < slider_configurables.Count; i++)
         {
             AddNewLine(1.5f);
-            OpLabel val = slider_text_labels_left[i];
-            ((UIelement)val).pos = new Vector2(margin_x.x, position.y + 5f);
-            val.size = new Vector2(num3, font_height);
-            tab.AddItems((UIelement[])(object)new UIelement[1] { val });
-            Configurable<int> val2 = slider_configurables[i];
-            OPupdateAbstractedSlider = new(val2, new Vector2(num2 - 0.5f * num4, position.y), (int)num4, false)
+            OpLabel label = slider_text_labels_left[i];
+            label.pos = new Vector2(margin_x.x, position.y + 5f);
+            label.size = new Vector2(num3, font_height);
+            tab.AddItems((UIelement[])(object)new UIelement[1] { label });
+            Configurable<int> configurable = slider_configurables[i];
+
+            OPupdateAbstractedSlider = new(configurable, new Vector2(num2 - 0.5f * num4, position.y), (int)num4, false)
             {
                 size = new Vector2(num4, font_height),
-                description = (val2.info?.description ?? "")
+                description = (configurable.info?.description ?? "")
             };
+
             tab.AddItems((UIelement[])(object)new UIelement[1] { OPupdateAbstractedSlider });
-            val = slider_text_labels_right[i];
-            ((UIelement)val).pos = new Vector2(num2 + 0.5f * num4 + 0.5f * spacing, position.y + 5f);
-            val.size = new Vector2(num3, font_height);
-            tab.AddItems((UIelement[])(object)new UIelement[1] { val });
+            label = slider_text_labels_right[i];
+            label.pos = new Vector2(num2 + 0.5f * num4 + 0.5f * spacing, position.y + 5f);
+            label.size = new Vector2(num3, font_height);
+            tab.AddItems((UIelement[])(object)new UIelement[1] { label });
             AddTextLabel(slider_main_text_labels[i], 0);
             DrawTextLabels(ref tab);
+
             if (i < slider_configurables.Count - 1)
             {
                 AddNewLine();
             }
         }
+
         slider_configurables.Clear();
         slider_main_text_labels.Clear();
         slider_text_labels_left.Clear();
@@ -466,15 +540,18 @@ public class ShadowOfOptions : OptionInterface
 
     void AddTextLabel(string text, FLabelAlignment alignment = 0, bool bigText = false)
     {
-        float num = (bigText ? 2f : 1f) * font_height;
+        float textHeight = (bigText ? 2f : 1f) * font_height;
+
         if (text_labels.Count == 0)
         {
-            position.y -= num;
+            position.y -= textHeight;
         }
-        OpLabel item = new(default, new Vector2(20f, num), text, alignment, bigText, null)
+
+        OpLabel item = new(default, new Vector2(20f, textHeight), text, alignment, bigText, null)
         {
             autoWrap = true
         };
+
         text_labels.Add(item);
     }
 
@@ -484,7 +561,9 @@ public class ShadowOfOptions : OptionInterface
         {
             return;
         }
+
         float num = (margin_x.y - margin_x.x) / text_labels.Count;
+
         foreach (OpLabel text_label in text_labels)
         {
             text_label.pos = position;
@@ -492,6 +571,7 @@ public class ShadowOfOptions : OptionInterface
             tab.AddItems((UIelement[])(object)new UIelement[1] { text_label });
             position.x += num;
         }
+
         position.x = margin_x.x;
         text_labels.Clear();
     }
@@ -522,6 +602,18 @@ public class ShadowOfOptions : OptionInterface
     public static Configurable<string> coop_dead_saving;
 
     public static Configurable<bool> player_uncon_movement;
+
+    public static Configurable<string> default_medicine_player;
+    public static Configurable<string> default_medicine_neutral;
+    public static Configurable<string> default_medicine_hostile;
+
+    public static Configurable<string> operation_ignore_medicine_preference;
+
+    public static Configurable<string> skip_anesthetic_stage;
+
+    public static Configurable<bool> operation_start_suspended;
+
+    public static Configurable<string> when_npc_operate;
     #endregion
 }
 internal class ComboBox : OpComboBox
@@ -539,6 +631,7 @@ internal class ComboBox : OpComboBox
     public override void GrafUpdate(float timeStacker)
     {
         base.GrafUpdate(timeStacker);
+
         if (_rectList != null && !_rectList.isHidden)
         {
             myContainer.MoveToFront();

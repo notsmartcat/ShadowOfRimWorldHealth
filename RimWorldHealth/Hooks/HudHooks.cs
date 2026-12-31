@@ -51,7 +51,7 @@ internal class HudHooks
 
             for (int k = 0; k < cam.room.game.session.Players.Count; k++)
             {
-                healthTabs[k] = new HealthTab(self, cam.room.game.session.Players[k]);
+                healthTabs[k] = new HealthTab(self, cam.room.game.session.Players[k], k);
 
                 self.AddPart(healthTabs[k]);
             }
@@ -80,9 +80,9 @@ internal class HudHooks
             return;
         }
 
-        HealthTab healthTab = new(hud, abstractPlayer);
-
         int playerNumber = ((PlayerState)abstractPlayer.state).playerNumber;
+
+        HealthTab healthTab = new(hud, abstractPlayer, playerNumber);
 
         healthTabs[playerNumber] = healthTab;
 
